@@ -19,6 +19,10 @@ externalPort = 80
 localPort = 8000
 externalPort = 8000
 
+[[ports]]
+localPort = 33915
+externalPort = 3001
+
 [env]
 PORT = "5000"
 
@@ -50,4 +54,3 @@ integrations = ["javascript_database:1.0.0"]
 [userenv]
 
 [userenv.development]
-VITE_CROSSMINT_CLIENT_API_KEY = "$CROSSMINT_CLIENT_API_KEY"

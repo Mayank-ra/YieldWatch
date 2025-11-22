@@ -134,14 +134,22 @@ Preferred communication style: Simple, everyday language.
 - `NODE_ENV` - Development/production mode switching
 - Vite dev server on port 5000, FastAPI on port 8000
 
-**Recent Changes (Nov 20, 2025):**
+**Recent Changes (Nov 22, 2025):**
 - ✅ Integrated DeFi Llama Analytics Engine with hourly background scanning
 - ✅ Added Telegram Bot with /start, /triggers, /help commands and inline voting keyboards
 - ✅ Fixed critical Telegram voting bug (now uses query.answer to preserve inline keyboard for all voters)
 - ✅ Implemented database-based pool deduplication using pool_id column
 - ✅ Added User table to support Telegram user registration
-- ✅ Created login/signup page with wallet authentication UI (mock implementation)
-- ✅ Added Connect Wallet button to sidebar navigation
+- ✅ **Crossmint Wallet Integration - COMPLETE**:
+  - Replaced hardcoded shared wallet with individual user wallets via Crossmint SDK
+  - **Auth Context** (`client/src/lib/auth-context.tsx`): Integrated CrossmintProvider, CrossmintAuthProvider, CrossmintWalletProvider
+  - **Login Page** (`client/src/pages/login.tsx`): Connect Wallet button triggers Crossmint authentication modal
+  - **Authentication Methods**: Email OTP, Google, Twitter, Farcaster
+  - **Wallet Creation**: Automatic Arbitrum smart wallet creation on first login with email signer
+  - **Environment Configuration**: VITE_CROSSMINT_CLIENT_API_KEY loaded from `client/.env` (gitignored), example file at `client/.env.example`
+  - **Security**: API keys excluded from repository via .gitignore, loaded from Replit Secrets
+  - **User Experience**: Each user gets their own non-custodial wallet with email-based recovery
+- ✅ Reduced voting window to 5 seconds (from 15 minutes) for rapid testing
 - ✅ **Dynamic Trigger Management System - COMPLETE**:
   - New TriggerRules table with rule configuration (name, type, parameters, vote_options, is_active)
   - CRUD API endpoints: GET/POST /api/rules, DELETE /api/rules/{id}
@@ -161,10 +169,10 @@ Preferred communication style: Simple, everyday language.
   - **TriggerDB Schema**: Added poll_message_id, winning_action, execution_tx_hash fields
   - **WalletService** (`server/wallet.py`): Web3.py integration with Arbitrum mainnet, supports simulation mode (no private key) or real execution (PRIVATE_KEY env var), implements transfer/swap/deposit/withdraw/repay/revoke actions
   - **TriggerScheduler** (`server/scheduler.py`): APScheduler running 60-second loop with 3 phases:
-    - **Phase A (Detection)**: PENDING → VOTING (sends Telegram voting poll with 15-min expiry)
+    - **Phase A (Detection)**: PENDING → VOTING (sends Telegram voting poll with 5-sec expiry for testing)
     - **Phase B (Resolution)**: VOTING → EXECUTING (tallies votes, determines winning action)
     - **Phase C (Execution)**: EXECUTING → COMPLETED/FAILED (calls WalletService, stores tx hash, sends Telegram confirmation)
   - **Lifecycle Flow**: Analytics creates PENDING → Scheduler opens VOTING → Community votes → Scheduler executes winner → On-chain transaction → COMPLETED with tx hash
   - **API Updates**: /api/webhook/trigger creates PENDING triggers, /api/webhook/vote allows voting on PENDING/VOTING status
   - **Deduplication**: Analytics checks for PENDING/VOTING/EXECUTING status to prevent duplicates while allowing re-creation after completion
-  - **Environment Variables**: PRIVATE_KEY (optional - enables real on-chain execution), RPC_URL (defaults to Arbitrum mainnet)
+  - **Environment Variables**: PRIVATE_KEY (optional - enables real on-chain execution), RPC_URL (defaults to Arbitrum mainnet), VITE_CROSSMINT_CLIENT_API_KEY (required for wallet authentication)

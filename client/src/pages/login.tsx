@@ -56,11 +56,11 @@ export function LoginPage() {
             <div className="pt-4 border-t border-purple-500/20">
               <Button
                 onClick={login}
-                disabled={status === 'loading'}
+                disabled={status === 'in-progress' || status === 'initializing'}
                 className="w-full bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white font-semibold py-6 text-lg"
                 data-testid="button-connect-wallet"
               >
-                {status === 'loading' ? (
+                {status === 'in-progress' || status === 'initializing' ? (
                   <span className="flex items-center gap-2">
                     <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24">
                       <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
