@@ -140,6 +140,7 @@ Preferred communication style: Simple, everyday language.
 - ✅ Fixed critical Telegram voting bug (now uses query.answer to preserve inline keyboard for all voters)
 - ✅ Implemented database-based pool deduplication using pool_id column
 - ✅ Added User table to support Telegram user registration
+- ✅ **Critical Express Proxy Fix**: Resolved 422 validation errors by using rawBody directly instead of double-encoding JSON through req.body when forwarding requests to FastAPI backend
 - ✅ **Crossmint Wallet Integration - COMPLETE**:
   - Replaced hardcoded shared wallet with individual user wallets via Crossmint SDK
   - **Auth Context** (`client/src/lib/auth-context.tsx`): Integrated CrossmintProvider, CrossmintAuthProvider, CrossmintWalletProvider
