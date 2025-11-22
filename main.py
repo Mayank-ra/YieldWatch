@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, BackgroundTasks, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import List, Optional
@@ -38,6 +38,7 @@ async def lifespan(app: FastAPI):
     app.state.telegram_bot = telegram_bot
     app.state.scheduler = scheduler
     app.state.wallet = wallet
+    app.state.analytics = analytics
     
     yield
     
@@ -361,32 +362,41 @@ def get_trigger_rules():
         db.close()
 
 @app.post("/api/rules", response_model=TriggerRuleResponse)
-def create_trigger_rule(request: CreateTriggerRuleRequest):
+async def create_trigger_rule(
+    rule_request: CreateTriggerRuleRequest, 
+    background_tasks: BackgroundTasks,
+    request: Request
+):
     db = next(get_db())
     try:
         # Validate parameters based on trigger type
-        if request.trigger_type == RuleTypeEnum.YIELD:
-            YieldRuleParameters(**request.parameters)
-        elif request.trigger_type == RuleTypeEnum.RISK_TVL:
-            RiskTVLRuleParameters(**request.parameters)
-        elif request.trigger_type == RuleTypeEnum.LIQUIDATION:
-            LiquidationRuleParameters(**request.parameters)
-        elif request.trigger_type == RuleTypeEnum.PEG:
-            PegRuleParameters(**request.parameters)
-        elif request.trigger_type == RuleTypeEnum.HACK:
-            HackRuleParameters(**request.parameters)
+        if rule_request.trigger_type == RuleTypeEnum.YIELD:
+            YieldRuleParameters(**rule_request.parameters)
+        elif rule_request.trigger_type == RuleTypeEnum.RISK_TVL:
+            RiskTVLRuleParameters(**rule_request.parameters)
+        elif rule_request.trigger_type == RuleTypeEnum.LIQUIDATION:
+            LiquidationRuleParameters(**rule_request.parameters)
+        elif rule_request.trigger_type == RuleTypeEnum.PEG:
+            PegRuleParameters(**rule_request.parameters)
+        elif rule_request.trigger_type == RuleTypeEnum.HACK:
+            HackRuleParameters(**rule_request.parameters)
         
         new_rule = TriggerRuleDB(
-            name=request.name,
-            trigger_type=request.trigger_type,
-            parameters=json.dumps(request.parameters),
-            vote_options=json.dumps(request.vote_options),
-            is_active=1 if request.is_active else 0
+            name=rule_request.name,
+            trigger_type=rule_request.trigger_type,
+            parameters=json.dumps(rule_request.parameters),
+            vote_options=json.dumps(rule_request.vote_options),
+            is_active=1 if rule_request.is_active else 0
         )
         
         db.add(new_rule)
         db.commit()
         db.refresh(new_rule)
+        
+        # Trigger immediate targeted scan for the new rule only
+        print(f"[API] Rule created: {new_rule.name} (ID: {new_rule.id}) - triggering targeted scan")
+        analytics = request.app.state.analytics
+        background_tasks.add_task(analytics.scan_single_rule, new_rule.id)
         
         return TriggerRuleResponse(
             id=new_rule.id,
