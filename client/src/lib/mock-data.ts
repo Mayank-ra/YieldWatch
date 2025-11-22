@@ -1,6 +1,6 @@
 
 export type TriggerType = 'RISK' | 'OPPORTUNITY' | 'HEALTH';
-export type TriggerStatus = 'ACTIVE' | 'EXECUTED' | 'EXPIRED';
+export type TriggerStatus = 'PENDING' | 'VOTING' | 'EXECUTING' | 'COMPLETED' | 'FAILED' | 'EXPIRED';
 
 export interface Action {
   id: string;
@@ -35,7 +35,7 @@ export const MOCK_TRIGGERS: Trigger[] = [
     type: 'RISK',
     title: 'Liquidation Risk Alert',
     description: 'ETH-A Vault #4420 collateral ratio dropped below 150%. Immediate action required to prevent liquidation.',
-    status: 'ACTIVE',
+    status: 'VOTING',
     createdAt: new Date(NOW.getTime() - 1000 * 60 * 10).toISOString(), // 10 mins ago
     expiresAt: new Date(NOW.getTime() + 1000 * 60 * 5).toISOString(), // 5 mins left
     actions: [
@@ -53,7 +53,7 @@ export const MOCK_TRIGGERS: Trigger[] = [
     type: 'OPPORTUNITY',
     title: 'Yield Arbitrage Opportunity',
     description: 'Detected 4.2% APY spread between Aave v3 and Compound v3 for USDC. Recommended strategy: Flash loan arb.',
-    status: 'ACTIVE',
+    status: 'VOTING',
     createdAt: new Date(NOW.getTime() - 1000 * 60 * 2).toISOString(), // 2 mins ago
     expiresAt: new Date(NOW.getTime() + 1000 * 60 * 15).toISOString(), // 15 mins left
     actions: [
@@ -71,7 +71,7 @@ export const MOCK_TRIGGERS: Trigger[] = [
     type: 'HEALTH',
     title: 'Protocol Governance Vote',
     description: 'Proposal AIP-88: Increase LTV for WBTC from 70% to 75%.',
-    status: 'ACTIVE',
+    status: 'VOTING',
     createdAt: new Date(NOW.getTime() - 1000 * 60 * 60 * 24).toISOString(), // 1 day ago
     expiresAt: new Date(NOW.getTime() + 1000 * 60 * 60 * 48).toISOString(), // 2 days left
     actions: [
@@ -89,7 +89,7 @@ export const MOCK_TRIGGERS: Trigger[] = [
     type: 'RISK',
     title: 'Oracle Deviation Warning',
     description: 'Chainlink ETH/USD price deviating 2% from Uniswap TWAP. Potential manipulation attack vector.',
-    status: 'EXECUTED',
+    status: 'COMPLETED',
     createdAt: new Date(NOW.getTime() - 1000 * 60 * 60 * 5).toISOString(), // 5 hours ago
     expiresAt: new Date(NOW.getTime() - 1000 * 60 * 60 * 4).toISOString(), // Expired 4 hours ago
     actions: [
