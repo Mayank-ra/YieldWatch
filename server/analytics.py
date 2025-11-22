@@ -10,6 +10,7 @@ class DeFiLlamaAnalytics:
         self.telegram_bot = telegram_bot
         self.active_rules = []
         self.seen_hacks = set()
+        self.scan_lock = asyncio.Lock()  # Prevent concurrent scans
         
         self.api_urls = {
             'yields': 'https://yields.llama.fi/pools',
@@ -443,37 +444,110 @@ class DeFiLlamaAnalytics:
             print(f"[Analytics] Error sending Telegram notification: {e}")
     
     async def scan_and_create_triggers(self):
-        """Main scanning function - dispatch to all rule executors"""
-        print("[Analytics] Starting rule-based scan...")
-        
-        await self.load_active_rules()
-        
-        if not self.active_rules:
-            print("[Analytics] No active rules configured. Skipping scan.")
+        """Main scanning function - dispatch to all rule executors with concurrency lock"""
+        # Try to acquire lock - skip if another scan is running
+        if self.scan_lock.locked():
+            print("[Analytics] Scan already in progress - skipping duplicate request")
             return []
         
-        all_triggers = []
-        
-        yield_triggers = await self.execute_yield_rules()
-        all_triggers.extend(yield_triggers)
-        
-        risk_triggers = await self.execute_risk_rules()
-        all_triggers.extend(risk_triggers)
-        
-        liquidation_triggers = await self.execute_liquidation_rules()
-        all_triggers.extend(liquidation_triggers)
-        
-        peg_triggers = await self.execute_peg_rules()
-        all_triggers.extend(peg_triggers)
-        
-        hack_triggers = await self.execute_hack_rules()
-        all_triggers.extend(hack_triggers)
-        
-        for trigger_info in all_triggers:
-            await self.notify_telegram(trigger_info)
-        
-        print(f"[Analytics] Total triggers created: {len(all_triggers)}")
-        return all_triggers
+        async with self.scan_lock:
+            print("[Analytics] Starting rule-based scan...")
+            
+            await self.load_active_rules()
+            
+            if not self.active_rules:
+                print("[Analytics] No active rules configured. Skipping scan.")
+                return []
+            
+            all_triggers = []
+            
+            yield_triggers = await self.execute_yield_rules()
+            all_triggers.extend(yield_triggers)
+            
+            risk_triggers = await self.execute_risk_rules()
+            all_triggers.extend(risk_triggers)
+            
+            liquidation_triggers = await self.execute_liquidation_rules()
+            all_triggers.extend(liquidation_triggers)
+            
+            peg_triggers = await self.execute_peg_rules()
+            all_triggers.extend(peg_triggers)
+            
+            hack_triggers = await self.execute_hack_rules()
+            all_triggers.extend(hack_triggers)
+            
+            for trigger_info in all_triggers:
+                await self.notify_telegram(trigger_info)
+            
+            print(f"[Analytics] Total triggers created: {len(all_triggers)}")
+            return all_triggers
+    
+    async def scan_single_rule(self, rule_id: int):
+        """Scan only a specific rule - more efficient for immediate scans after rule creation"""
+        # Wait for lock if another scan is running, then execute
+        async with self.scan_lock:
+            print(f"[Analytics] Starting targeted scan for rule ID {rule_id}...")
+            
+            from main import TriggerRuleDB
+            
+            db = self.session_factory()
+            try:
+                rule = db.query(TriggerRuleDB).filter(
+                    TriggerRuleDB.id == rule_id,
+                    TriggerRuleDB.is_active == 1
+                ).first()
+                
+                if not rule:
+                    print(f"[Analytics] Rule {rule_id} not found or inactive")
+                    return []
+                
+                rule_dict = {
+                    'id': rule.id,
+                    'name': rule.name,
+                    'type': rule.trigger_type.value,
+                    'parameters': json.loads(rule.parameters),
+                    'vote_options': json.loads(rule.vote_options)
+                }
+                
+                # Save original state and prepare for single-rule execution
+                original_rules = self.active_rules
+                all_triggers = []
+                
+                try:
+                    # Temporarily set active_rules to just this one rule
+                    self.active_rules = [rule_dict]
+                    
+                    # Execute only the relevant rule type
+                    if rule.trigger_type.value == 'YIELD':
+                        yield_triggers = await self.execute_yield_rules()
+                        all_triggers.extend(yield_triggers)
+                    elif rule.trigger_type.value == 'RISK_TVL':
+                        risk_triggers = await self.execute_risk_rules()
+                        all_triggers.extend(risk_triggers)
+                    elif rule.trigger_type.value == 'LIQUIDATION':
+                        liquidation_triggers = await self.execute_liquidation_rules()
+                        all_triggers.extend(liquidation_triggers)
+                    elif rule.trigger_type.value == 'PEG':
+                        peg_triggers = await self.execute_peg_rules()
+                        all_triggers.extend(peg_triggers)
+                    elif rule.trigger_type.value == 'HACK':
+                        hack_triggers = await self.execute_hack_rules()
+                        all_triggers.extend(hack_triggers)
+                    
+                    # Send notifications while still in try block
+                    for trigger_info in all_triggers:
+                        await self.notify_telegram(trigger_info)
+                    
+                    print(f"[Analytics] Rule '{rule.name}' created {len(all_triggers)} triggers")
+                    
+                finally:
+                    # ALWAYS restore original active_rules, even if notifications fail
+                    self.active_rules = original_rules
+                
+                return all_triggers
+                
+            finally:
+                db.close()
     
     async def start_background_scanner(self, interval_minutes: int = 60):
         """Background task that runs the scanner periodically"""
