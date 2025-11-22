@@ -180,3 +180,25 @@ Preferred communication style: Simple, everyday language.
   - **API Updates**: /api/webhook/trigger creates PENDING triggers, /api/webhook/vote allows voting on PENDING/VOTING status
   - **Deduplication**: Analytics checks for PENDING/VOTING/EXECUTING status to prevent duplicates while allowing re-creation after completion
   - **Environment Variables**: PRIVATE_KEY (optional - enables real on-chain execution), RPC_URL (defaults to Arbitrum mainnet), VITE_CROSSMINT_CLIENT_API_KEY (required for wallet authentication)
+- ✅ **UI/UX Loading States & Immediate Scan Improvements - COMPLETE**:
+  - **Dashboard (Live Feed)** (`client/src/pages/dashboard.tsx`):
+    - Added skeleton loader cards (3 cards) with pulsing animation during initial load
+    - Empty state UI when no active triggers exist with helpful message and scanning indicator
+    - Background refetch indicator in "Real-time" badge (Loader2 spinning icon + "Syncing..." text when isFetching)
+    - Dynamic active trigger count in subtitle
+    - Improved error state with AlertCircle icon and clear messaging
+  - **Manage Triggers Page** (`client/src/pages/manage-triggers.tsx`):
+    - Submit button shows Loader2 spinning icon with "Scanning DeFi protocols..." text during rule creation
+    - Enhanced toast notification mentions immediate scan: "Analytics engine is scanning for opportunities now. Check the Live Feed for new triggers."
+    - Invalidates both 'rules' and 'triggers' query keys to refresh Live Feed immediately after rule creation
+    - Improved loading state for rules list with Loader2 icon and "Loading trigger rules..." message
+  - **Type System Updates** (`client/src/lib/mock-data.ts`):
+    - Updated TriggerStatus type to match backend enums: PENDING, VOTING, EXECUTING, COMPLETED, FAILED, EXPIRED (was: ACTIVE, EXECUTED, EXPIRED)
+  - **Immediate Scan Verification**:
+    - Confirmed immediate targeted scan executes within 2 seconds of rule creation
+    - Triggers appear in Live Feed automatically via 3-second polling
+    - Background scanner continues running every 60 minutes for all active rules
+  - **Concurrency Fix** (`server/analytics.py`):
+    - scan_single_rule now waits for lock instead of skipping when background scan is running
+    - Ensures immediate scans always execute, even during ongoing background scans
+    - Proper state restoration in nested try/finally blocks prevents shared state corruption
