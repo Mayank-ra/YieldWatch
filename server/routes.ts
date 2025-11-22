@@ -9,16 +9,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     
     try {
       let body = undefined;
-      if (req.method !== 'GET' && req.method !== 'HEAD') {
-        body = req.rawBody ? req.rawBody.toString() : JSON.stringify(req.body);
+      if (req.method !== 'GET' && req.method !== 'HEAD' && req.rawBody) {
+        // Use raw body buffer directly to avoid JSON parsing/stringification issues
+        body = (req.rawBody as Buffer).toString('utf-8');
       }
+      
+      const headers: Record<string, string> = {
+        ...req.headers as Record<string, string>,
+      };
+      // Always use application/json for API requests
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
+        headers['content-type'] = 'application/json';
+      }
+      // Remove problematic headers that cause issues with fetch
+      delete headers['content-length'];
+      delete headers['host'];
       
       const response = await fetch(pythonApiUrl, {
         method: req.method,
-        headers: {
-          'Content-Type': 'application/json',
-          ...req.headers as Record<string, string>,
-        },
+        headers,
         body,
       });
       
