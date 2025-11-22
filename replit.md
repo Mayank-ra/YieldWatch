@@ -150,7 +150,10 @@ Preferred communication style: Simple, everyday language.
   - **Environment Configuration**: VITE_CROSSMINT_CLIENT_API_KEY loaded from `client/.env` (gitignored), example file at `client/.env.example`
   - **Security**: API keys excluded from repository via .gitignore, loaded from Replit Secrets
   - **User Experience**: Each user gets their own non-custodial wallet with email-based recovery
-- ✅ Reduced voting window to 5 seconds (from 15 minutes) for rapid testing
+- ✅ **Voting System Enhancements**:
+  - Voting window set to 5 minutes (allows sufficient time for community participation)
+  - Early execution: Actions execute immediately when all registered voters have voted (no unnecessary waiting)
+  - Timeout fallback: If not all votes are in, voting closes after 5 minutes and executes with available votes
 - ✅ **Dynamic Trigger Management System - COMPLETE**:
   - New TriggerRules table with rule configuration (name, type, parameters, vote_options, is_active)
   - CRUD API endpoints: GET/POST /api/rules, DELETE /api/rules/{id}
