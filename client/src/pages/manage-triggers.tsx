@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Plus, Trash2, Settings } from 'lucide-react';
+import { Plus, Trash2, Settings, Loader2, Zap } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface TriggerRule {
@@ -90,7 +90,11 @@ export default function ManageTriggers() {
     mutationFn: createRule,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['rules'] });
-      toast.success('Trigger rule created successfully!');
+      queryClient.invalidateQueries({ queryKey: ['triggers'] });
+      toast.success('Trigger rule created!', {
+        description: 'Analytics engine is scanning for opportunities now. Check the Live Feed for new triggers.',
+        icon: <Zap className="w-4 h-4 text-primary" />,
+      });
       // Reset form
       setRuleName('');
       setMinApy('10');
@@ -399,8 +403,17 @@ export default function ManageTriggers() {
                 className="w-full bg-primary text-black hover:bg-primary/90 font-bold"
                 data-testid="button-create-rule"
               >
-                <Plus className="w-4 h-4 mr-2" />
-                {createMutation.isPending ? 'Creating...' : 'Create Trigger Rule'}
+                {createMutation.isPending ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Scanning DeFi protocols...
+                  </>
+                ) : (
+                  <>
+                    <Plus className="w-4 h-4 mr-2" />
+                    Create Trigger Rule
+                  </>
+                )}
               </Button>
             </form>
           </CardContent>
@@ -408,9 +421,12 @@ export default function ManageTriggers() {
 
         {/* Active Rules List */}
         <div>
-          <h3 className="text-xl font-bold text-white mb-4 font-mono uppercase tracking-wider">Active Rules ({rules.length})</h3>
+          <h3 className="text-xl font-bold text-white mb-4 font-mono uppercase tracking-wider">Active Rules ({isLoading ? '...' : rules.length})</h3>
           {isLoading ? (
-            <p className="text-muted-foreground font-mono">Loading rules...</p>
+            <div className="flex items-center justify-center py-12 text-primary font-mono">
+              <Loader2 className="w-5 h-5 mr-3 animate-spin" />
+              <span>Loading trigger rules...</span>
+            </div>
           ) : rules.length === 0 ? (
             <Card className="bg-card/50 border-dashed">
               <CardContent className="py-12 text-center text-muted-foreground">
