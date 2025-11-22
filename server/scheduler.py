@@ -78,10 +78,10 @@ class TriggerScheduler:
                         trigger.poll_message_id = str(message_id) if message_id else None
                     
                     trigger.status = TriggerStatusEnum.VOTING
-                    trigger.expires_at = datetime.utcnow() + timedelta(seconds=5)
+                    trigger.expires_at = datetime.utcnow() + timedelta(minutes=5)
                     
                     db.commit()
-                    print(f"[Scheduler] Trigger {trigger.id} moved to VOTING (expires in 5 sec)")
+                    print(f"[Scheduler] Trigger {trigger.id} moved to VOTING (expires in 5 min)")
                     
                 except Exception as e:
                     print(f"[Scheduler] Error processing trigger {trigger.id}: {e}")
@@ -92,25 +92,53 @@ class TriggerScheduler:
     async def phase_b_resolution(self):
         """
         Phase B: Resolution (Voting -> Executing)
-        - Find voting triggers past expiration
+        - Find voting triggers ready for resolution:
+          1. Triggers past expiration time OR
+          2. Triggers where all eligible voters have voted (early execution)
         - Tally votes and determine winner
         - Update status to EXECUTING
         - Notify via Telegram
         """
         print("[Scheduler] Phase B: Resolution")
         
-        from main import TriggerDB, VoteDB, TriggerStatusEnum
+        from main import TriggerDB, VoteDB, UserDB, TriggerStatusEnum
         
         db = self.db_factory()
         try:
-            expired_voting = db.query(TriggerDB).filter(
-                TriggerDB.status == TriggerStatusEnum.VOTING,
-                TriggerDB.expires_at <= datetime.utcnow()
+            # Get all voting triggers
+            voting_triggers = db.query(TriggerDB).filter(
+                TriggerDB.status == TriggerStatusEnum.VOTING
             ).all()
             
-            if not expired_voting:
-                print("[Scheduler] No expired voting triggers")
+            if not voting_triggers:
+                print("[Scheduler] No voting triggers")
                 return
+            
+            # Count total eligible voters (registered users)
+            total_voters = db.query(UserDB).count()
+            print(f"[Scheduler] Total eligible voters: {total_voters}")
+            
+            # Filter triggers ready for resolution
+            ready_for_resolution = []
+            for trigger in voting_triggers:
+                is_expired = trigger.expires_at <= datetime.utcnow()
+                votes_count = db.query(VoteDB).filter(VoteDB.trigger_id == trigger.id).count()
+                all_votes_in = (total_voters > 0 and votes_count >= total_voters)
+                
+                if is_expired:
+                    print(f"[Scheduler] Trigger {trigger.id} expired - resolving")
+                    ready_for_resolution.append(trigger)
+                elif all_votes_in:
+                    print(f"[Scheduler] Trigger {trigger.id} has all votes ({votes_count}/{total_voters}) - early resolution")
+                    ready_for_resolution.append(trigger)
+                else:
+                    print(f"[Scheduler] Trigger {trigger.id} waiting for votes ({votes_count}/{total_voters})")
+            
+            if not ready_for_resolution:
+                print("[Scheduler] No triggers ready for resolution")
+                return
+            
+            expired_voting = ready_for_resolution
             
             for trigger in expired_voting:
                 print(f"[Scheduler] Tallying votes for trigger: {trigger.id}")
