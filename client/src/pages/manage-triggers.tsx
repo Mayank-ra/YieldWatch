@@ -493,7 +493,56 @@ export default function ManageTriggers() {
                   {/* Advanced Safety Filters for RISK_TVL */}
                   <div className="border-t pt-4 mt-4">
                     <h5 className="text-sm font-medium text-muted-foreground mb-3">Advanced Safety Filters</h5>
-                    <p className="text-xs text-muted-foreground mb-2">Apply safety checks to all detected opportunities</p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label className="text-sm font-medium">Max Peg Deviation (%)</Label>
+                        <Input
+                          type="number"
+                          step="0.1"
+                          value={maxPegDeviation}
+                          onChange={(e) => setMaxPegDeviation(e.target.value)}
+                          placeholder="0.5"
+                        />
+                        <p className="text-xs text-muted-foreground">Stablecoin depeg threshold</p>
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-sm font-medium">Min Protocol Age (days)</Label>
+                        <Input
+                          type="number"
+                          value={minProtocolAge}
+                          onChange={(e) => setMinProtocolAge(e.target.value)}
+                          placeholder="7"
+                        />
+                        <p className="text-xs text-muted-foreground">Minimum pool age</p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={arbMode}
+                          onChange={(e) => setArbMode(e.target.checked)}
+                          className="w-4 h-4"
+                        />
+                        <Label className="text-sm cursor-pointer">Arbitrage Mode</Label>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={requireAudit}
+                          onChange={(e) => setRequireAudit(e.target.checked)}
+                          className="w-4 h-4"
+                        />
+                        <Label className="text-sm cursor-pointer">Require Audited Protocols</Label>
+                      </div>
+                      <div className="flex items-center gap-2 md:col-span-2">
+                        <input
+                          type="checkbox"
+                          checked={allowRisky}
+                          onChange={(e) => setAllowRisky(e.target.checked)}
+                          className="w-4 h-4"
+                        />
+                        <Label className="text-sm cursor-pointer">Allow Risky Opportunities</Label>
+                      </div>
+                    </div>
                   </div>
                 </div>
               )}
@@ -532,7 +581,56 @@ export default function ManageTriggers() {
                   {/* Advanced Safety Filters for LIQUIDATION */}
                   <div className="border-t pt-4 mt-4">
                     <h5 className="text-sm font-medium text-muted-foreground mb-3">Advanced Safety Filters</h5>
-                    <p className="text-xs text-muted-foreground mb-2">Apply safety checks to all detected opportunities</p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label className="text-sm font-medium">Max Peg Deviation (%)</Label>
+                        <Input
+                          type="number"
+                          step="0.1"
+                          value={maxPegDeviation}
+                          onChange={(e) => setMaxPegDeviation(e.target.value)}
+                          placeholder="0.5"
+                        />
+                        <p className="text-xs text-muted-foreground">Stablecoin depeg threshold</p>
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-sm font-medium">Min Protocol Age (days)</Label>
+                        <Input
+                          type="number"
+                          value={minProtocolAge}
+                          onChange={(e) => setMinProtocolAge(e.target.value)}
+                          placeholder="7"
+                        />
+                        <p className="text-xs text-muted-foreground">Minimum pool age</p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={arbMode}
+                          onChange={(e) => setArbMode(e.target.checked)}
+                          className="w-4 h-4"
+                        />
+                        <Label className="text-sm cursor-pointer">Arbitrage Mode</Label>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={requireAudit}
+                          onChange={(e) => setRequireAudit(e.target.checked)}
+                          className="w-4 h-4"
+                        />
+                        <Label className="text-sm cursor-pointer">Require Audited Protocols</Label>
+                      </div>
+                      <div className="flex items-center gap-2 md:col-span-2">
+                        <input
+                          type="checkbox"
+                          checked={allowRisky}
+                          onChange={(e) => setAllowRisky(e.target.checked)}
+                          className="w-4 h-4"
+                        />
+                        <Label className="text-sm cursor-pointer">Allow Risky Opportunities</Label>
+                      </div>
+                    </div>
                   </div>
                 </div>
               )}
@@ -571,7 +669,56 @@ export default function ManageTriggers() {
                   {/* Advanced Safety Filters for PEG */}
                   <div className="border-t pt-4 mt-4">
                     <h5 className="text-sm font-medium text-muted-foreground mb-3">Advanced Safety Filters</h5>
-                    <p className="text-xs text-muted-foreground mb-2">Apply safety checks to all detected opportunities</p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label className="text-sm font-medium">Max Peg Deviation (%)</Label>
+                        <Input
+                          type="number"
+                          step="0.1"
+                          value={maxPegDeviation}
+                          onChange={(e) => setMaxPegDeviation(e.target.value)}
+                          placeholder="0.5"
+                        />
+                        <p className="text-xs text-muted-foreground">Stablecoin depeg threshold</p>
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-sm font-medium">Min Protocol Age (days)</Label>
+                        <Input
+                          type="number"
+                          value={minProtocolAge}
+                          onChange={(e) => setMinProtocolAge(e.target.value)}
+                          placeholder="7"
+                        />
+                        <p className="text-xs text-muted-foreground">Minimum pool age</p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={arbMode}
+                          onChange={(e) => setArbMode(e.target.checked)}
+                          className="w-4 h-4"
+                        />
+                        <Label className="text-sm cursor-pointer">Arbitrage Mode</Label>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={requireAudit}
+                          onChange={(e) => setRequireAudit(e.target.checked)}
+                          className="w-4 h-4"
+                        />
+                        <Label className="text-sm cursor-pointer">Require Audited Protocols</Label>
+                      </div>
+                      <div className="flex items-center gap-2 md:col-span-2">
+                        <input
+                          type="checkbox"
+                          checked={allowRisky}
+                          onChange={(e) => setAllowRisky(e.target.checked)}
+                          className="w-4 h-4"
+                        />
+                        <Label className="text-sm cursor-pointer">Allow Risky Opportunities</Label>
+                      </div>
+                    </div>
                   </div>
                 </div>
               )}
@@ -586,7 +733,56 @@ export default function ManageTriggers() {
                   {/* Advanced Safety Filters for HACK */}
                   <div className="border-t pt-4 mt-4">
                     <h5 className="text-sm font-medium text-muted-foreground mb-3">Advanced Safety Filters</h5>
-                    <p className="text-xs text-muted-foreground mb-2">Apply safety checks to all detected opportunities</p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label className="text-sm font-medium">Max Peg Deviation (%)</Label>
+                        <Input
+                          type="number"
+                          step="0.1"
+                          value={maxPegDeviation}
+                          onChange={(e) => setMaxPegDeviation(e.target.value)}
+                          placeholder="0.5"
+                        />
+                        <p className="text-xs text-muted-foreground">Stablecoin depeg threshold</p>
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-sm font-medium">Min Protocol Age (days)</Label>
+                        <Input
+                          type="number"
+                          value={minProtocolAge}
+                          onChange={(e) => setMinProtocolAge(e.target.value)}
+                          placeholder="7"
+                        />
+                        <p className="text-xs text-muted-foreground">Minimum pool age</p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={arbMode}
+                          onChange={(e) => setArbMode(e.target.checked)}
+                          className="w-4 h-4"
+                        />
+                        <Label className="text-sm cursor-pointer">Arbitrage Mode</Label>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={requireAudit}
+                          onChange={(e) => setRequireAudit(e.target.checked)}
+                          className="w-4 h-4"
+                        />
+                        <Label className="text-sm cursor-pointer">Require Audited Protocols</Label>
+                      </div>
+                      <div className="flex items-center gap-2 md:col-span-2">
+                        <input
+                          type="checkbox"
+                          checked={allowRisky}
+                          onChange={(e) => setAllowRisky(e.target.checked)}
+                          className="w-4 h-4"
+                        />
+                        <Label className="text-sm cursor-pointer">Allow Risky Opportunities</Label>
+                      </div>
+                    </div>
                   </div>
                 </div>
               )}
