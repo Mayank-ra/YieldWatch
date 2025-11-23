@@ -24,10 +24,6 @@ localPort = 33915
 externalPort = 3001
 
 [[ports]]
-localPort = 37867
-externalPort = 3000
-
-[[ports]]
 localPort = 44859
 externalPort = 3002
 
@@ -62,4 +58,6 @@ integrations = ["javascript_database:1.0.0"]
 [userenv]
 
 [userenv.development]
-VITE_PRIVY_APP_ID = "clpispdty00ycl80fpueukbhl"
+
+[userenv.shared]
+VITE_PRIVY_APP_ID = "cmibcq3ry01i0l80ceinnqxw7"

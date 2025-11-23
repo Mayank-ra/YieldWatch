@@ -79,7 +79,7 @@ export function LoginPage() {
               </Button>
               
               <p className="text-xs text-slate-500 text-center mt-3">
-                Powered by Crossmint • Supports Email, Google, Twitter & more
+                Powered by Privy • Supports Email, Google, Twitter, Wallets & more
               </p>
             </div>
           </div>
