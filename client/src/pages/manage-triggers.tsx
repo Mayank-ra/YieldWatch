@@ -489,6 +489,12 @@ export default function ManageTriggers() {
                       />
                     </div>
                   </div>
+
+                  {/* Advanced Safety Filters for RISK_TVL */}
+                  <div className="border-t pt-4 mt-4">
+                    <h5 className="text-sm font-medium text-muted-foreground mb-3">Advanced Safety Filters</h5>
+                    <p className="text-xs text-muted-foreground mb-2">Apply safety checks to all detected opportunities</p>
+                  </div>
                 </div>
               )}
 
@@ -521,6 +527,12 @@ export default function ManageTriggers() {
                         className=""
                       />
                     </div>
+                  </div>
+
+                  {/* Advanced Safety Filters for LIQUIDATION */}
+                  <div className="border-t pt-4 mt-4">
+                    <h5 className="text-sm font-medium text-muted-foreground mb-3">Advanced Safety Filters</h5>
+                    <p className="text-xs text-muted-foreground mb-2">Apply safety checks to all detected opportunities</p>
                   </div>
                 </div>
               )}
@@ -555,15 +567,27 @@ export default function ManageTriggers() {
                       />
                     </div>
                   </div>
+
+                  {/* Advanced Safety Filters for PEG */}
+                  <div className="border-t pt-4 mt-4">
+                    <h5 className="text-sm font-medium text-muted-foreground mb-3">Advanced Safety Filters</h5>
+                    <p className="text-xs text-muted-foreground mb-2">Apply safety checks to all detected opportunities</p>
+                  </div>
                 </div>
               )}
 
               {ruleType === 'HACK' && (
                 <div className="border border-red-500/20 p-4 space-y-4 bg-red-500/5">
                   <h4 className="text-sm text-red-500">Hack Detection Parameters</h4>
-                  <p className="text-sm text-muted-foreground font-mono">
+                  <p className="text-sm text-muted-foreground">
                     This rule type monitors for security incidents automatically. No additional parameters required.
                   </p>
+
+                  {/* Advanced Safety Filters for HACK */}
+                  <div className="border-t pt-4 mt-4">
+                    <h5 className="text-sm font-medium text-muted-foreground mb-3">Advanced Safety Filters</h5>
+                    <p className="text-xs text-muted-foreground mb-2">Apply safety checks to all detected opportunities</p>
+                  </div>
                 </div>
               )}
 
