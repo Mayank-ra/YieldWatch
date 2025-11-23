@@ -14,13 +14,13 @@ import os
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    from server.analytics import DeFiLlamaAnalytics
+    from server.analytics import PythAnalytics
     from server.telegram_bot import DeFiTelegramBot
     from server.wallet import WalletService
     from server.scheduler import TriggerScheduler
     
     telegram_bot = DeFiTelegramBot(SessionLocal)
-    analytics = DeFiLlamaAnalytics(SessionLocal, telegram_bot=telegram_bot)
+    analytics = PythAnalytics(SessionLocal, telegram_bot=telegram_bot)
     wallet = WalletService()
     scheduler = TriggerScheduler(SessionLocal, analytics, telegram_bot, wallet)
     
