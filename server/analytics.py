@@ -220,8 +220,38 @@ class PythAnalytics:
         finally:
             db.close()
     
+    def get_benchmark_rate(self, rates_data: Dict, benchmark: str = 'US10Y') -> float:
+        """Get the benchmark Treasury rate for risk premium calculations
+        
+        Args:
+            rates_data: Dictionary of Treasury rates from Pyth
+            benchmark: Which Treasury rate to use (default: US10Y)
+        
+        Returns:
+            Benchmark rate as percentage, or 0 if not available
+        """
+        if benchmark in rates_data:
+            return rates_data[benchmark]['rate']
+        
+        # Fallback to US10Y if specified benchmark not available
+        if 'US10Y' in rates_data:
+            print(f"[Analytics] Benchmark {benchmark} not available, using US10Y")
+            return rates_data['US10Y']['rate']
+        
+        # If US10Y also not available, use any available rate
+        if rates_data:
+            fallback = next(iter(rates_data.keys()))
+            print(f"[Analytics] US10Y not available, using {fallback} as benchmark")
+            return rates_data[fallback]['rate']
+        
+        print("[Analytics] WARNING: No benchmark rates available")
+        return 0.0
+    
     async def execute_yield_rules(self) -> List[Dict]:
-        """Execute YIELD rules: Monitor yields from both Pyth (TradFi) and DefiLlama (DeFi)"""
+        """Execute YIELD rules: Monitor yields from both Pyth (TradFi) and DefiLlama (DeFi)
+        
+        Now supports risk premium filtering - comparing DeFi yields against risk-free Treasury rates
+        """
         yield_rules = [r for r in self.active_rules if r['type'] == 'YIELD']
         if not yield_rules:
             return []
@@ -240,19 +270,31 @@ class PythAnalytics:
         
         for rule in yield_rules:
             params = rule['parameters']
-            # Support both min_rate (new) and min_apy (legacy from DeFiLlama)
-            min_rate = params.get('min_rate') or params.get('min_apy', 4.0)
-            maturity_filter = params.get('maturity')  # Filter by maturity (e.g., 'US10Y')
-            rate_change_threshold = params.get('rate_change_threshold')  # Not implemented yet
             
-            print(f"[Analytics] Rule '{rule['name']}': min_apy={min_rate}%, min_tvl={params.get('min_tvl', 0)}, chain={params.get('chain')}, token={params.get('token')}")
+            # NEW: Risk premium filtering
+            min_risk_premium = params.get('min_risk_premium')  # e.g., 2.0 means "DeFi must pay 2% above Treasuries"
+            benchmark_rate_key = params.get('benchmark_rate', 'US10Y')  # Which Treasury to compare against
+            
+            # Legacy: Absolute APY filtering (backward compatible)
+            min_apy = params.get('min_apy', params.get('min_rate', 0))
+            
+            # Get the current benchmark rate for risk premium calculation
+            benchmark_rate = self.get_benchmark_rate(rates_data, benchmark_rate_key) if min_risk_premium else 0
+            
+            # Other filters
+            maturity_filter = params.get('maturity')  # Filter by maturity (e.g., 'US10Y')
+            min_tvl = params.get('min_tvl', 0)
+            chain_filter = params.get('chain')
+            token_filter = params.get('token')
+            
+            if min_risk_premium:
+                print(f"[Analytics] Rule '{rule['name']}': min_risk_premium={min_risk_premium}%, benchmark={benchmark_rate_key} ({benchmark_rate:.2f}%), min_tvl=${min_tvl:,.0f}, chain={chain_filter}")
+            else:
+                print(f"[Analytics] Rule '{rule['name']}': min_apy={min_apy}%, min_tvl=${min_tvl:,.0f}, chain={chain_filter}, token={token_filter}")
             
             matches = 0
             
             # Process DeFi yields from DefiLlama
-            min_tvl = params.get('min_tvl', 0)
-            chain_filter = params.get('chain')
-            token_filter = params.get('token')
             
             for pool in defi_pools:
                 if matches >= 5:
@@ -264,9 +306,20 @@ class PythAnalytics:
                 symbol = pool.get('symbol', '')
                 project = pool.get('project', '')
                 
-                # Apply filters
-                if apy < min_rate:
-                    continue
+                # Calculate risk premium (spread above risk-free rate)
+                risk_premium = apy - benchmark_rate if benchmark_rate > 0 else 0
+                
+                # Apply filters based on mode
+                if min_risk_premium:
+                    # NEW MODE: Risk premium filtering
+                    if risk_premium < min_risk_premium:
+                        continue
+                else:
+                    # LEGACY MODE: Absolute APY filtering
+                    if apy < min_apy:
+                        continue
+                
+                # Common filters
                 if tvl < min_tvl:
                     continue
                 if chain_filter and chain.lower() != chain_filter.lower():
@@ -276,8 +329,18 @@ class PythAnalytics:
                 
                 pool_id = f"defillama-{pool.get('pool', '')}-rule-{rule['id']}"
                 
-                title = f"{rule['name']}: {symbol} on {project}"
-                description = f"{symbol} pool on {project} ({chain}): {apy:.2f}% APY, ${tvl:,.0f} TVL. Source: DefiLlama"
+                # Enhanced title and description with risk premium context
+                if min_risk_premium and benchmark_rate > 0:
+                    title = f"{rule['name']}: {symbol} on {project} (+{risk_premium:.2f}% premium)"
+                    description = (
+                        f"💰 {symbol} pool on {project} ({chain})\n"
+                        f"APY: {apy:.2f}% | Risk-Free Rate: {benchmark_rate:.2f}% ({benchmark_rate_key})\n"
+                        f"✨ Risk Premium: +{risk_premium:.2f}%\n"
+                        f"TVL: ${tvl:,.0f} | Source: DefiLlama"
+                    )
+                else:
+                    title = f"{rule['name']}: {symbol} on {project}"
+                    description = f"{symbol} pool on {project} ({chain}): {apy:.2f}% APY, ${tvl:,.0f} TVL. Source: DefiLlama"
                 
                 trigger_info = self.build_trigger(
                     rule=rule,
@@ -285,7 +348,16 @@ class PythAnalytics:
                     title=title,
                     description=description,
                     pool_id=pool_id,
-                    metadata={'apy': apy, 'tvl': tvl, 'chain': chain, 'project': project, 'source': 'DefiLlama'}
+                    metadata={
+                        'apy': apy,
+                        'tvl': tvl,
+                        'chain': chain,
+                        'project': project,
+                        'source': 'DefiLlama',
+                        'risk_premium': risk_premium,
+                        'benchmark_rate': benchmark_rate,
+                        'benchmark_key': benchmark_rate_key
+                    }
                 )
                 
                 if trigger_info:
@@ -305,8 +377,8 @@ class PythAnalytics:
                     if maturity_filter and maturity_filter.upper() != maturity.upper():
                         continue
                     
-                    # Check if rate exceeds minimum threshold
-                    if rate < min_rate:
+                    # Check if rate exceeds minimum threshold (use min_apy for backward compatibility)
+                    if rate < min_apy:
                         continue
                     
                     # Create pool_id for deduplication
@@ -325,7 +397,7 @@ class PythAnalytics:
                     }.get(maturity, maturity)
                     
                     title = f"{rule['name']}: US {maturity_display} Treasury at {rate:.2f}%"
-                    description = f"US Treasury {maturity_display} yield benchmark: {rate:.2f}% (Pyth Network). Confidence: ±{confidence:.3f}%. Threshold: {min_rate}%"
+                    description = f"US Treasury {maturity_display} yield benchmark: {rate:.2f}% (Pyth Network). Confidence: ±{confidence:.3f}%. Threshold: {min_apy}%"
                     
                     trigger_info = self.build_trigger(
                         rule=rule,
@@ -378,9 +450,12 @@ class PythAnalytics:
                 title=trigger_info['title'],
                 description=trigger_info['description'],
                 actions=actions_list,
-                apy=trigger_info.get('rate'),  # Using 'rate' instead of 'apy'
-                tvl=None,  # Not applicable
-                project=trigger_info.get('source')
+                apy=trigger_info.get('apy') or trigger_info.get('rate'),
+                tvl=trigger_info.get('tvl'),
+                project=trigger_info.get('project') or trigger_info.get('source'),
+                risk_premium=trigger_info.get('risk_premium'),
+                benchmark_rate=trigger_info.get('benchmark_rate'),
+                benchmark_key=trigger_info.get('benchmark_key')
             )
         except Exception as e:
             print(f"[Analytics] Error sending Telegram notification: {e}")
