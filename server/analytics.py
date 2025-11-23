@@ -279,6 +279,10 @@ class PythAnalytics:
         risky_opportunities = []
         
         for pool in all_pools:
+            # Skip None or invalid pools
+            if not pool or not isinstance(pool, dict):
+                continue
+            
             risk_flags = []
             risk_score = 0
             
@@ -288,7 +292,8 @@ class PythAnalytics:
             project = pool.get('project', '')
             tvl = pool.get('tvlUsd', 0)
             apy = pool.get('apy', 0)
-            pool_age_days = pool.get('poolMeta', {}).get('age', 999)  # Default to old if unknown
+            pool_meta = pool.get('poolMeta')
+            pool_age_days = pool_meta.get('age', 999) if (pool_meta and isinstance(pool_meta, dict)) else 999  # Default to old if unknown
             
             # 1. PEG DEVIATION CHECK (for stablecoins)
             stablecoins = ['USDC', 'USDT', 'DAI', 'FRAX', 'LUSD', 'USDAI', 'BUSD']
@@ -296,7 +301,10 @@ class PythAnalytics:
             
             if is_stablecoin_pool:
                 # Get on-chain price from pool data (if available)
-                on_chain_price = pool.get('underlyingTokens', [{}])[0].get('price') if pool.get('underlyingTokens') else None
+                underlying_tokens = pool.get('underlyingTokens')
+                on_chain_price = None
+                if underlying_tokens and len(underlying_tokens) > 0 and underlying_tokens[0]:
+                    on_chain_price = underlying_tokens[0].get('price') if isinstance(underlying_tokens[0], dict) else None
                 
                 # Compare against Pyth oracle price (ideal: $1.00 for stablecoins)
                 expected_price = 1.0
@@ -345,7 +353,7 @@ class PythAnalytics:
                 risk_score += 2
             
             # Check for audit status (if available in pool metadata)
-            audit_status = pool.get('poolMeta', {}).get('audited', True)  # Default to True if unknown
+            audit_status = pool_meta.get('audited', True) if (pool_meta and isinstance(pool_meta, dict)) else True  # Default to True if unknown
             if require_audit and not audit_status:
                 risk_flags.append("UNAUDITED: No audit information available")
                 risk_score += 3
