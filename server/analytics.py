@@ -13,23 +13,22 @@ class PythAnalytics:
         self.scan_lock = asyncio.Lock()
         
         # Pyth Network Hermes API for interest rates
-        self.api_urls = {
-            'hermes': 'https://hermes.pyth.network/v2/updates/price/latest'
-        }
+        self.hermes_base_url = 'https://hermes.pyth.network/v2/updates/price/latest'
         
-        # US Treasury Rate symbols (Pyth Rates Feeds launched Feb 2025)
-        # We'll use these symbols to query Pyth's Hermes API
-        # Format: "Rates.USXY" where XY is maturity (e.g., 10Y = 10-year)
-        self.rate_symbols = {
-            'US1M': 'Rates.US1M',
-            'US3M': 'Rates.US3M',
-            'US6M': 'Rates.US6M',
-            'US1Y': 'Rates.US1Y',
-            'US2Y': 'Rates.US2Y',
-            'US5Y': 'Rates.US5Y',
-            'US7Y': 'Rates.US7Y',
-            'US10Y': 'Rates.US10Y',
-            'US30Y': 'Rates.US30Y'
+        # US Treasury Rate Feed IDs (Pyth Network official feed IDs)
+        # These are public identifiers for querying Pyth's Hermes API
+        self.rate_feed_ids = {
+            'US1M': '60076f4fc0dfd634a88b5c3f41e7f8af80b403ca365442b81e582ceb8fc421a2',
+            'US3M': '5f112a41dc65a8d2b37c533a2fc6f5efed3a385a03c1fb33e534a3857a90c97b',
+            'US6M': '2400f68d24f1320272d82dd4ac99395166ed7ce172c6c5cd6cf775a697f2dacc',
+            'US1Y': 'eee4c1ea716cd1396080c52c13ed29fe54dd2f97944a7ad76ae37cc22c27c5e4',
+            'US2Y': '7d01ec0cb9d38918cd497f97b24cb6cea5552993f5da05863886e6a2d33ee0aa',
+            'US3Y': '25ac38864cd1802a9441e82d4b3e0a4eed9938a1849b8d2dcd788e631e3b288c',
+            'US5Y': '7d220b081152db0d74a93d3ce383c61d0ec5250c6dd2b2cdb2d1e4b8919e1a6e',
+            'US7Y': '2087a47ebf7bb31aee61ffd003a71efe2bed0dda16746ddde63f498f68ece6ce',
+            'US10Y': '9c196541230ba421baa2a499214564312a46bb47fb6b61ef63db2f70d3ce34c1',
+            'US20Y': 'da57db027e01bfad54b12833638a100923e5b637c012ab746d8a32f06c9b325c',
+            'US30Y': '424c69939fc52a459f6dde758d80f74a3628c0e9b48bfc142df1270c9b9131be'
         }
         
     async def load_active_rules(self):
@@ -73,30 +72,55 @@ class PythAnalytics:
             return None
     
     async def fetch_pyth_rates(self) -> Dict:
-        """Fetch interest rate data from Pyth Network
+        """Fetch real-time interest rate data from Pyth Network Hermes API
         
-        Note: This implementation uses sample data as Pyth Rates Feeds
-        are newly launched (Feb 2025) and feed IDs need to be obtained
-        from https://pyth.network/developers/price-feed-ids
-        
-        Replace with actual Pyth Hermes API calls once feed IDs are available.
+        Queries Pyth's Hermes API for US Treasury rate benchmarks using official feed IDs.
+        Returns rate data with timestamp and confidence intervals.
         """
         try:
-            # Sample interest rate data (simulated for demonstration)
-            # In production, this should query Pyth Hermes API
-            # with actual feed IDs for US Treasury rates
-            rates = {
-                'US2Y': {'rate': 4.25, 'timestamp': int(datetime.utcnow().timestamp()), 'confidence': 0.01},
-                'US5Y': {'rate': 4.15, 'timestamp': int(datetime.utcnow().timestamp()), 'confidence': 0.01},
-                'US7Y': {'rate': 4.20, 'timestamp': int(datetime.utcnow().timestamp()), 'confidence': 0.01},
-                'US10Y': {'rate': 4.35, 'timestamp': int(datetime.utcnow().timestamp()), 'confidence': 0.01},
-                'US30Y': {'rate': 4.50, 'timestamp': int(datetime.utcnow().timestamp()), 'confidence': 0.01}
-            }
+            rates = {}
             
-            print(f"[Analytics] Fetched {len(rates)} interest rate benchmarks (sample data)")
+            # Fetch data for each US Treasury rate
+            for maturity, feed_id in self.rate_feed_ids.items():
+                url = f"{self.hermes_base_url}?ids[]={feed_id}"
+                
+                data = await self.fetch_json(url)
+                
+                if not data or 'parsed' not in data or not data['parsed']:
+                    print(f"[Analytics] No data available for {maturity}")
+                    continue
+                
+                # Extract rate information from Pyth response
+                feed_data = data['parsed'][0]
+                price_data = feed_data.get('price', {})
+                
+                # Pyth stores prices with exponent (e.g., price * 10^expo)
+                price = int(price_data.get('price', 0))
+                expo = int(price_data.get('expo', 0))
+                conf = int(price_data.get('conf', 0))
+                
+                # Calculate actual rate value
+                rate_value = price * (10 ** expo)
+                confidence_value = conf * (10 ** expo)
+                
+                # Get publish timestamp
+                publish_time = int(price_data.get('publish_time', 0))
+                
+                rates[maturity] = {
+                    'rate': rate_value,
+                    'timestamp': publish_time,
+                    'confidence': confidence_value
+                }
+                
+                print(f"[Analytics] {maturity}: {rate_value:.4f}% (±{confidence_value:.4f}%)")
+            
+            print(f"[Analytics] Successfully fetched {len(rates)} interest rate benchmarks from Pyth Network")
             return rates
+            
         except Exception as e:
             print(f"[Analytics] Error fetching Pyth rates: {e}")
+            import traceback
+            traceback.print_exc()
             return {}
     
     def build_trigger(self, rule: Dict, trigger_type: str, title: str, description: str, 
