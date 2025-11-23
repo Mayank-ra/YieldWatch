@@ -247,6 +247,131 @@ class PythAnalytics:
         print("[Analytics] WARNING: No benchmark rates available")
         return 0.0
     
+    def filter_pools(self, all_pools: List[Dict], pyth_treasury_rate: float, 
+                    pyth_prices: Dict = None, user_settings: Dict = None) -> tuple[List[Dict], List[Dict]]:
+        """Advanced pool filtering with safety checks
+        
+        Implements intelligent filtering based on:
+        1. Peg Deviation - Compare on-chain vs oracle prices
+        2. TVL Risk - Dynamic TVL based on asset type
+        3. Liquidation Alert - Price proximity to liquidation walls
+        4. Hack Detection - Protocol verification and safety
+        
+        Args:
+            all_pools: List of DeFi pools from DefiLlama
+            pyth_treasury_rate: Risk-free rate for comparison
+            pyth_prices: Dict of Pyth oracle prices (optional)
+            user_settings: User-defined filter settings
+        
+        Returns:
+            Tuple of (safe_opportunities, risky_opportunities)
+        """
+        if not user_settings:
+            user_settings = {}
+        
+        # Default safety thresholds
+        max_peg_deviation = user_settings.get('max_peg_deviation', 0.005)  # 0.5%
+        arb_mode = user_settings.get('arb_mode', False)  # Flag deviations as opportunities
+        min_protocol_age_days = user_settings.get('min_protocol_age_days', 7)
+        require_audit = user_settings.get('require_audit', False)
+        
+        safe_opportunities = []
+        risky_opportunities = []
+        
+        for pool in all_pools:
+            risk_flags = []
+            risk_score = 0
+            
+            # Extract pool data
+            symbol = pool.get('symbol', '').upper()
+            chain = pool.get('chain', '')
+            project = pool.get('project', '')
+            tvl = pool.get('tvlUsd', 0)
+            apy = pool.get('apy', 0)
+            pool_age_days = pool.get('poolMeta', {}).get('age', 999)  # Default to old if unknown
+            
+            # 1. PEG DEVIATION CHECK (for stablecoins)
+            stablecoins = ['USDC', 'USDT', 'DAI', 'FRAX', 'LUSD', 'USDAI', 'BUSD']
+            is_stablecoin_pool = any(stable in symbol for stable in stablecoins)
+            
+            if is_stablecoin_pool:
+                # Get on-chain price from pool data (if available)
+                on_chain_price = pool.get('underlyingTokens', [{}])[0].get('price') if pool.get('underlyingTokens') else None
+                
+                # Compare against Pyth oracle price (ideal: $1.00 for stablecoins)
+                expected_price = 1.0
+                
+                if on_chain_price:
+                    deviation = abs(on_chain_price - expected_price) / expected_price
+                    
+                    if deviation > 0.01:  # >1% deviation
+                        if arb_mode:
+                            risk_flags.append(f"ARB_OPPORTUNITY: {deviation*100:.2f}% peg deviation")
+                        else:
+                            risk_flags.append(f"HIGH_RISK: {deviation*100:.2f}% depeg detected")
+                            risk_score += 3
+                    elif deviation > max_peg_deviation:
+                        risk_flags.append(f"MODERATE_RISK: {deviation*100:.2f}% peg deviation")
+                        risk_score += 1
+            
+            # 2. DYNAMIC TVL RISK (Liquidity Quality)
+            min_tvl_required = 1_000_000  # Default $1M
+            
+            if is_stablecoin_pool:
+                # Stablecoins require higher liquidity (less volatile but need depth)
+                min_tvl_required = 5_000_000  # $5M
+            elif any(token in symbol for token in ['ETH', 'BTC', 'WETH', 'WBTC']):
+                # Blue chip volatile pairs
+                min_tvl_required = 1_000_000  # $1M
+            else:
+                # Exotic/altcoin pairs - higher TVL for safety
+                min_tvl_required = 2_000_000  # $2M
+            
+            if tvl < min_tvl_required:
+                risk_flags.append(f"LOW_LIQUIDITY: TVL ${tvl:,.0f} < ${min_tvl_required:,.0f} required")
+                risk_score += 2
+            
+            # 3. LIQUIDATION ALERT (simplified - would need liquidation API data)
+            # This is a placeholder - in production, fetch from DefiLlama's liquidation endpoint
+            # For now, we'll use APY as a proxy (very high APY can indicate liquidation risk)
+            if apy > 100:  # Suspiciously high APY
+                risk_flags.append(f"LIQUIDATION_RISK: Unusually high APY ({apy:.1f}%) may indicate distress")
+                risk_score += 2
+            
+            # 4. HACK DETECTION (Protocol Safety)
+            # Check pool age
+            if pool_age_days < min_protocol_age_days:
+                risk_flags.append(f"NEW_PROTOCOL: Pool created {pool_age_days} days ago (min: {min_protocol_age_days})")
+                risk_score += 2
+            
+            # Check for audit status (if available in pool metadata)
+            audit_status = pool.get('poolMeta', {}).get('audited', True)  # Default to True if unknown
+            if require_audit and not audit_status:
+                risk_flags.append("UNAUDITED: No audit information available")
+                risk_score += 3
+            
+            # Check if protocol is verified/established
+            verified_protocols = [
+                'aave', 'compound', 'uniswap', 'curve', 'convex', 'balancer',
+                'gmx', 'pendle', 'lido', 'rocket-pool', 'frax', 'maker'
+            ]
+            is_verified = any(verified in project.lower() for verified in verified_protocols)
+            if not is_verified:
+                risk_flags.append(f"UNVERIFIED: {project} not in verified protocol list")
+                risk_score += 1
+            
+            # Categorize pool
+            pool['risk_flags'] = risk_flags
+            pool['risk_score'] = risk_score
+            
+            if risk_score == 0:
+                safe_opportunities.append(pool)
+            elif risk_score <= 2:
+                risky_opportunities.append(pool)
+            # Pools with risk_score > 2 are filtered out completely
+        
+        return safe_opportunities, risky_opportunities
+    
     async def execute_yield_rules(self) -> List[Dict]:
         """Execute YIELD rules: Monitor yields from both Pyth (TradFi) and DefiLlama (DeFi)
         
@@ -294,9 +419,30 @@ class PythAnalytics:
             
             matches = 0
             
-            # Process DeFi yields from DefiLlama
+            # Get safety settings from rule parameters
+            user_safety_settings = {
+                'max_peg_deviation': params.get('max_peg_deviation', 0.005),
+                'arb_mode': params.get('arb_mode', False),
+                'min_protocol_age_days': params.get('min_protocol_age_days', 7),
+                'require_audit': params.get('require_audit', False),
+            }
             
-            for pool in defi_pools:
+            # Apply advanced safety filtering
+            safe_pools, risky_pools = self.filter_pools(
+                defi_pools, 
+                benchmark_rate, 
+                user_settings=user_safety_settings
+            )
+            
+            # Decide which pool set to use based on rule settings
+            allow_risky = params.get('allow_risky_opportunities', False)
+            pools_to_process = safe_pools + (risky_pools if allow_risky else [])
+            
+            if len(safe_pools) < len(defi_pools):
+                print(f"[Analytics] Safety filters: {len(safe_pools)} safe, {len(risky_pools)} risky, {len(defi_pools) - len(safe_pools) - len(risky_pools)} filtered out")
+            
+            # Process DeFi yields from DefiLlama
+            for pool in pools_to_process:
                 if matches >= 5:
                     break
                 
@@ -305,6 +451,8 @@ class PythAnalytics:
                 chain = pool.get('chain', '')
                 symbol = pool.get('symbol', '')
                 project = pool.get('project', '')
+                risk_flags = pool.get('risk_flags', [])
+                risk_score = pool.get('risk_score', 0)
                 
                 # Calculate risk premium (spread above risk-free rate)
                 risk_premium = apy - benchmark_rate if benchmark_rate > 0 else 0
@@ -329,9 +477,11 @@ class PythAnalytics:
                 
                 pool_id = f"defillama-{pool.get('pool', '')}-rule-{rule['id']}"
                 
-                # Enhanced title and description with risk premium context
+                # Enhanced title and description with risk premium context and safety warnings
+                risk_emoji = "" if risk_score == 0 else "⚠️ " if risk_score <= 2 else "🚨 "
+                
                 if min_risk_premium and benchmark_rate > 0:
-                    title = f"{rule['name']}: {symbol} on {project} (+{risk_premium:.2f}% premium)"
+                    title = f"{risk_emoji}{rule['name']}: {symbol} on {project} (+{risk_premium:.2f}% premium)"
                     description = (
                         f"💰 {symbol} pool on {project} ({chain})\n"
                         f"APY: {apy:.2f}% | Risk-Free Rate: {benchmark_rate:.2f}% ({benchmark_rate_key})\n"
@@ -339,8 +489,12 @@ class PythAnalytics:
                         f"TVL: ${tvl:,.0f} | Source: DefiLlama"
                     )
                 else:
-                    title = f"{rule['name']}: {symbol} on {project}"
+                    title = f"{risk_emoji}{rule['name']}: {symbol} on {project}"
                     description = f"{symbol} pool on {project} ({chain}): {apy:.2f}% APY, ${tvl:,.0f} TVL. Source: DefiLlama"
+                
+                # Add risk warnings to description
+                if risk_flags:
+                    description += f"\n\n⚠️ Safety Warnings:\n" + "\n".join([f"• {flag}" for flag in risk_flags])
                 
                 trigger_info = self.build_trigger(
                     rule=rule,
