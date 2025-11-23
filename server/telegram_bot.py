@@ -134,8 +134,9 @@ Votes are aggregated in real-time and visible on the web dashboard.
     
     async def send_trigger_notification(self, trigger_id: str, trigger_type: str, title: str, 
                                        description: str, actions: list, apy: float = None, 
-                                       tvl: float = None, project: str = None):
-        """Send a trigger notification to all registered users"""
+                                       tvl: float = None, project: str = None, risk_premium: float = None,
+                                       benchmark_rate: float = None, benchmark_key: str = None):
+        """Send a trigger notification to all registered users with enhanced risk premium context"""
         if not self.is_enabled() or not self.application:
             print("[Telegram Bot] Bot not enabled or not initialized")
             return
@@ -151,8 +152,14 @@ Votes are aggregated in real-time and visible on the web dashboard.
             message = f"{emoji} *{title}*\n\n"
             message += f"📝 {description}\n\n"
             
+            # Enhanced display with risk premium context
             if apy:
                 message += f"💰 APY: {apy:.2f}%\n"
+            if benchmark_rate and benchmark_key:
+                message += f"🏦 Risk-Free Rate: {benchmark_rate:.2f}% ({benchmark_key})\n"
+            if risk_premium and risk_premium > 0:
+                message += f"✨ *Risk Premium: +{risk_premium:.2f}%*\n"
+                message += f"_(You earn {risk_premium:.2f}% extra for taking on smart contract risk)_\n"
             if tvl:
                 message += f"💎 TVL: ${tvl:,.0f}\n"
             if project:
