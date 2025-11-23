@@ -83,14 +83,17 @@ export default function HistoryPage() {
                       <td className="p-4">
                         <div className="flex items-center gap-2">
                           {trigger.status === 'COMPLETED' || trigger.status === 'EXECUTED' ? (
-                            <CheckCircle className="w-4 h-4 text-primary" />
+                            <CheckCircle className="w-5 h-5 text-green-500" />
                           ) : trigger.status === 'EXPIRED' || trigger.status === 'FAILED' ? (
-                            <XCircle className="w-4 h-4 text-muted-foreground" />
+                            <XCircle className="w-5 h-5 text-red-500" />
                           ) : (
-                            <Clock className="w-4 h-4 text-accent animate-pulse" />
+                            <Clock className="w-5 h-5 text-blue-500 animate-pulse" />
                           )}
                           <span className={cn(
-                            (trigger.status === 'PENDING' || trigger.status === 'VOTING' || trigger.status === 'EXECUTING') ? "text-accent" : "text-foreground"
+                            "font-medium",
+                            (trigger.status === 'PENDING' || trigger.status === 'VOTING' || trigger.status === 'EXECUTING') ? "text-blue-500" : 
+                            (trigger.status === 'COMPLETED' || trigger.status === 'EXECUTED') ? "text-green-500" :
+                            (trigger.status === 'EXPIRED' || trigger.status === 'FAILED') ? "text-red-500" : "text-foreground"
                           )}>
                             {trigger.status === 'PENDING' ? 'Pending...' : 
                              trigger.status === 'VOTING' ? 'Voting...' :
