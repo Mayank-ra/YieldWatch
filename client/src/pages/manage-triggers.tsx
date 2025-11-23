@@ -69,7 +69,11 @@ export default function ManageTriggers() {
   const [ruleType, setRuleType] = useState<string>('YIELD');
   const [ruleName, setRuleName] = useState('');
   
+  // Yield filter mode: 'legacy' (min_apy) or 'risk_premium'
+  const [filterMode, setFilterMode] = useState<'legacy' | 'risk_premium'>('risk_premium');
   const [minApy, setMinApy] = useState('10');
+  const [minRiskPremium, setMinRiskPremium] = useState('2.0');
+  const [benchmarkRate, setBenchmarkRate] = useState('US10Y');
   const [chain, setChain] = useState('');
   const [token, setToken] = useState('');
   const [minTvl, setMinTvl] = useState('1000000');
@@ -97,7 +101,10 @@ export default function ManageTriggers() {
       });
       // Reset form
       setRuleName('');
+      setFilterMode('risk_premium');
       setMinApy('10');
+      setMinRiskPremium('2.0');
+      setBenchmarkRate('US10Y');
       setChain('');
       setToken('');
       setVoteOptionA('Farm It');
@@ -123,12 +130,22 @@ export default function ManageTriggers() {
     let parameters: any = {};
     
     if (ruleType === 'YIELD') {
-      parameters = {
-        min_apy: parseFloat(minApy),
-        min_tvl: parseFloat(minTvl),
-        chain: chain || null,
-        token: token || null,
-      };
+      if (filterMode === 'risk_premium') {
+        parameters = {
+          min_risk_premium: parseFloat(minRiskPremium),
+          benchmark_rate: benchmarkRate,
+          min_tvl: parseFloat(minTvl),
+          chain: chain || null,
+          token: token || null,
+        };
+      } else {
+        parameters = {
+          min_apy: parseFloat(minApy),
+          min_tvl: parseFloat(minTvl),
+          chain: chain || null,
+          token: token || null,
+        };
+      }
     } else if (ruleType === 'RISK_TVL') {
       parameters = {
         protocol_slug: protocolSlug,
@@ -211,21 +228,110 @@ export default function ManageTriggers() {
 
               {ruleType === 'YIELD' && (
                 <div className="border border-primary/20 p-4 space-y-4 bg-primary/5">
-                  <h4 className="text-sm font-mono text-primary uppercase">Yield Parameters</h4>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="minApy" className="text-xs font-mono">Min APY (%)</Label>
-                      <Input
-                        id="minApy"
-                        type="number"
-                        step="0.1"
-                        value={minApy}
-                        onChange={(e) => setMinApy(e.target.value)}
-                        required
-                        data-testid="input-min-apy"
-                        className="font-mono"
-                      />
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-sm font-mono text-primary uppercase">Yield Parameters</h4>
+                    <div className="flex gap-2 bg-background/50 p-1 rounded">
+                      <button
+                        type="button"
+                        onClick={() => setFilterMode('risk_premium')}
+                        className={`px-3 py-1 text-xs font-mono rounded transition-colors ${
+                          filterMode === 'risk_premium' 
+                            ? 'bg-primary text-primary-foreground' 
+                            : 'text-muted-foreground hover:text-foreground'
+                        }`}
+                        data-testid="button-filter-mode-risk-premium"
+                      >
+                        ✨ Risk Premium
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFilterMode('legacy')}
+                        className={`px-3 py-1 text-xs font-mono rounded transition-colors ${
+                          filterMode === 'legacy' 
+                            ? 'bg-primary text-primary-foreground' 
+                            : 'text-muted-foreground hover:text-foreground'
+                        }`}
+                        data-testid="button-filter-mode-legacy"
+                      >
+                        Legacy APY
+                      </button>
                     </div>
+                  </div>
+
+                  {filterMode === 'risk_premium' && (
+                    <div className="bg-background/30 p-3 rounded mb-3 border border-primary/10">
+                      <p className="text-xs text-muted-foreground font-mono">
+                        💡 <strong className="text-primary">Smart Filtering:</strong> Find DeFi yields that pay a meaningful premium over risk-free US Treasury rates. 
+                        Example: A 6.5% DeFi yield = <strong className="text-green-400">+2.3% premium</strong> when 10Y Treasuries pay 4.2%.
+                      </p>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {filterMode === 'risk_premium' ? (
+                      <>
+                        <div className="space-y-2">
+                          <Label htmlFor="minRiskPremium" className="text-xs font-mono">
+                            Min Risk Premium (%)
+                            <span className="text-muted-foreground ml-1">*</span>
+                          </Label>
+                          <Input
+                            id="minRiskPremium"
+                            type="number"
+                            step="0.1"
+                            value={minRiskPremium}
+                            onChange={(e) => setMinRiskPremium(e.target.value)}
+                            required
+                            data-testid="input-min-risk-premium"
+                            className="font-mono"
+                            placeholder="e.g., 2.0"
+                          />
+                          <p className="text-xs text-muted-foreground">Spread above risk-free rate</p>
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="benchmarkRate" className="text-xs font-mono">
+                            Benchmark Rate
+                            <span className="text-muted-foreground ml-1">*</span>
+                          </Label>
+                          <Select value={benchmarkRate} onValueChange={setBenchmarkRate}>
+                            <SelectTrigger data-testid="select-benchmark-rate">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="US1M">🏦 US 1-Month Treasury</SelectItem>
+                              <SelectItem value="US3M">🏦 US 3-Month Treasury</SelectItem>
+                              <SelectItem value="US6M">🏦 US 6-Month Treasury</SelectItem>
+                              <SelectItem value="US1Y">🏦 US 1-Year Treasury</SelectItem>
+                              <SelectItem value="US2Y">🏦 US 2-Year Treasury</SelectItem>
+                              <SelectItem value="US5Y">🏦 US 5-Year Treasury</SelectItem>
+                              <SelectItem value="US7Y">🏦 US 7-Year Treasury</SelectItem>
+                              <SelectItem value="US10Y">🏦 US 10-Year Treasury (Default)</SelectItem>
+                              <SelectItem value="US30Y">🏦 US 30-Year Treasury</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <p className="text-xs text-muted-foreground">Risk-free rate source (Pyth Network)</p>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="space-y-2">
+                        <Label htmlFor="minApy" className="text-xs font-mono">
+                          Min APY (%)
+                          <span className="text-muted-foreground ml-1">*</span>
+                        </Label>
+                        <Input
+                          id="minApy"
+                          type="number"
+                          step="0.1"
+                          value={minApy}
+                          onChange={(e) => setMinApy(e.target.value)}
+                          required
+                          data-testid="input-min-apy"
+                          className="font-mono"
+                          placeholder="e.g., 10.0"
+                        />
+                        <p className="text-xs text-muted-foreground">Absolute APY threshold</p>
+                      </div>
+                    )}
                     <div className="space-y-2">
                       <Label htmlFor="minTvl" className="text-xs font-mono">Min TVL ($)</Label>
                       <Input
@@ -235,7 +341,9 @@ export default function ManageTriggers() {
                         onChange={(e) => setMinTvl(e.target.value)}
                         data-testid="input-min-tvl"
                         className="font-mono"
+                        placeholder="e.g., 1000000"
                       />
+                      <p className="text-xs text-muted-foreground">Minimum total value locked</p>
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="chain" className="text-xs font-mono">Chain (Optional)</Label>
