@@ -1,0 +1,94 @@
+Yes, there definitely **should** be a change.
+
+The main problem with your "Old Filters" is that they use **absolute numbers** (e.g., "Min APY \> 5%").
+
+  * **Scenario A:** Treasuries pay 1%. A 5% DeFi yield is amazing (4% spread).
+  * **Scenario B:** Treasuries pay 5.5%. A 5% DeFi yield is terrible (negative spread).
+
+By integrating Pyth (Off-chain RWA data), you can upgrade your bot from finding "High Numbers" to finding **"High Value."**
+
+Here is how you should redesign the filters to account for this new "Hybrid" data.
+
+### 1\. The "Risk Premium" Filter (The Big One)
+
+Replace or augment the "Min APY" filter. Instead of asking "Is this number big?", ask "Is this number worth the risk?"
+
+  * **New Filter Name:** `Min Risk Premium` (or `Hurdle Rate Clearance`)
+  * **Logic:** `DeFi APY - Pyth Treasury Rate > User Input %`
+  * **Why it's better:** It automatically adjusts to market conditions. If the Fed raises rates, your bot stops spamming "mediocre" 4% farms that no longer make sense.
+  * **Telegram Bot Vote Context:**
+    > "Farm Aave USDC? It pays **6.5%**, which is **+2.3%** above the risk-free rate."
+
+### 2\. The "Smart Money" Validator (TVL vs. RWA)
+
+Your old `TVL Risk` filter likely just checked `if TVL < $1M`. The new version should weigh the *value* of that liquidity against the ease of getting yield elsewhere.
+
+  * **New Filter Name:** `Liquidity Quality Ratio`
+  * **Logic:** If the *Risk Premium* is low (e.g., \<1%), the TVL must be extremely high (Blue chip). If the Risk Premium is high (\>10%), we accept lower TVL (Degen play).
+  * **Bot Alert:**
+    > "⚠️ High Yield Alert: **15% APY** (+10% Premium). TVL is low ($500k), but the premium justifies the risk for degens."
+
+### 3\. "Real" Peg Deviation
+
+DeFiLlama gives you the price of USDC on-chain (e.g., $0.998). Pyth gives you the FX rate of USD off-chain.
+
+  * **New Filter Name:** `Oracle Arb Alert`
+  * **Logic:** Compare the on-chain stablecoin price against the Pyth USD/FX feed.
+  * **Use Case:** Sometimes a stablecoin de-pegs on-chain (Curve pool imbalance), but is fine off-chain. This is a massive arbitrage opportunity that your previous bot might have just flagged as "Danger." Now it can flag it as "Opportunity."
+
+### Summary: Old vs. New Filter Logic
+
+| Old Filter (DeFi Only) | New Filter (Hybrid On/Off-chain) | Why Change? |
+| :--- | :--- | :--- |
+| **Min APY %** | **Min Risk Premium %** | 5% APY is bad if Treasuries are 5.5%. Only the *spread* matters. |
+| **TVL Risk** | **Yield/TVL Ratio** | A high yield with low TVL is suspicious. A low yield with low TVL is useless. |
+| **Liquidation Alert** | **Volatility Context** | High volatility (Pyth) + High Leverage (Llama) = Danger Zone. |
+| **Peg Deviation** | **Arb Opportunity** | Is it a real crash, or just a temporary on-chain liquidity crunch? |
+
+### Updated Telegram Message Design
+
+Since your voting bot only has two options ("Farm it" or "Ignore"), you need to give the user the **context** to make that decision quickly.
+
+**Proposal for the Bot Message:**
+
+```text
+🚨 YIELD OPPORTUNITY DETECTED 🚨
+
+🏆 Protocol: Aave V3 (Arbitrum)
+💰 Asset: USDC
+📈 APY: 6.8% 
+🏦 Risk-Free Rate: 4.2% (Pyth US10Y)
+
+✨ THE ALPHA (SPREAD): +2.6% 
+(You earn 2.6% extra for taking on smart contract risk)
+
+🔒 TVL: $45M (Healthy)
+⚠️ Risks: None detected
+
+[ FARM IT 🚜 ]   [ IGNORE ❌ ]
+```
+
+### Technical Implementation (JavaScript Logic)
+
+You can implement this "Spread Filter" directly in your loop before sending data to the bot.
+
+```javascript
+// Example Logic in your aggregator
+const treasuryRate = 4.25; // From Pyth
+const userMinPremium = 1.5; // User wants at least 1.5% over gov bonds
+
+const validFarms = allFarms.filter(farm => {
+    // 1. Calculate Spread
+    const riskPremium = farm.apy - treasuryRate;
+    
+    // 2. Apply Custom Filter: Must beat Treasuries by X%
+    if (riskPremium < userMinPremium) return false;
+
+    // 3. Keep your existing filters (TVL, Safety)
+    if (farm.tvlUsd < 1000000) return false;
+    
+    // Pass metadata to the bot for the UI
+    farm.riskPremium = riskPremium; 
+    return true;
+});
+```
