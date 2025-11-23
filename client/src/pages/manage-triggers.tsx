@@ -104,7 +104,7 @@ export default function ManageTriggers() {
       queryClient.invalidateQueries({ queryKey: ['triggers'] });
       toast.success('Trigger rule created!', {
         description: 'Analytics engine is scanning for opportunities now. Check the Live Feed for new triggers.',
-        icon: <Zap className="w-4 h-4 text-primary" />,
+        icon: <Zap className="w-4 h-4 text-foreground" />,
       });
       // Reset form
       setRuleName('');
@@ -194,27 +194,27 @@ export default function ManageTriggers() {
   return (
     <Layout>
       <div className="space-y-8">
-        <div className="flex items-end justify-between border-b border-border pb-4">
+        <div className="flex items-end justify-between border-b pb-6 mb-2">
           <div>
-            <h2 className="text-3xl font-bold text-white tracking-wider mb-1">MANAGE TRIGGERS</h2>
-            <p className="text-muted-foreground font-mono text-sm">
+            <h2 className="text-2xl font-semibold text-foreground mb-1">Manage Triggers</h2>
+            <p className="text-muted-foreground text-sm">
               Configure custom trigger rules for the analytics engine
             </p>
           </div>
-          <Settings className="w-6 h-6 text-primary" />
+          <Settings className="w-5 h-5 text-muted-foreground" />
         </div>
 
         {/* Rule Builder Form */}
-        <Card className="bg-card border-primary/30">
+        <Card className="border shadow-sm">
           <CardHeader>
-            <CardTitle className="text-primary font-mono">CREATE NEW RULE</CardTitle>
+            <CardTitle className="text-lg font-semibold">Create New Rule</CardTitle>
             <CardDescription>Define a custom trigger rule with parameters and voting options</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <Label htmlFor="ruleName" className="text-xs font-mono uppercase">Rule Name</Label>
+                  <Label htmlFor="ruleName" className="text-sm font-medium">Rule Name</Label>
                   <Input
                     id="ruleName"
                     value={ruleName}
@@ -222,12 +222,11 @@ export default function ManageTriggers() {
                     placeholder="e.g., Safe Stablecoin Farm"
                     required
                     data-testid="input-rule-name"
-                    className="font-mono"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="ruleType" className="text-xs font-mono uppercase">Trigger Type</Label>
+                  <Label htmlFor="ruleType" className="text-sm font-medium">Trigger Type</Label>
                   <Select value={ruleType} onValueChange={setRuleType}>
                     <SelectTrigger data-testid="select-trigger-type">
                       <SelectValue />
@@ -244,16 +243,16 @@ export default function ManageTriggers() {
               </div>
 
               {ruleType === 'YIELD' && (
-                <div className="border border-primary/20 p-4 space-y-4 bg-primary/5">
+                <div className="border rounded-lg p-5 space-y-4 bg-muted/30">
                   <div className="flex items-center justify-between">
-                    <h4 className="text-sm font-mono text-primary uppercase">Yield Parameters</h4>
+                    <h4 className="text-sm font-semibold">Yield Parameters</h4>
                     <div className="flex gap-2 bg-background/50 p-1 rounded">
                       <button
                         type="button"
                         onClick={() => setFilterMode('risk_premium')}
-                        className={`px-3 py-1 text-xs font-mono rounded transition-colors ${
+                        className={`px-3 py-1 text-xs rounded transition-colors ${
                           filterMode === 'risk_premium' 
-                            ? 'bg-primary text-primary-foreground' 
+                            ? 'bg-primary text-foreground-foreground' 
                             : 'text-muted-foreground hover:text-foreground'
                         }`}
                         data-testid="button-filter-mode-risk-premium"
@@ -263,9 +262,9 @@ export default function ManageTriggers() {
                       <button
                         type="button"
                         onClick={() => setFilterMode('legacy')}
-                        className={`px-3 py-1 text-xs font-mono rounded transition-colors ${
+                        className={`px-3 py-1 text-xs rounded transition-colors ${
                           filterMode === 'legacy' 
-                            ? 'bg-primary text-primary-foreground' 
+                            ? 'bg-primary text-foreground-foreground' 
                             : 'text-muted-foreground hover:text-foreground'
                         }`}
                         data-testid="button-filter-mode-legacy"
@@ -276,9 +275,9 @@ export default function ManageTriggers() {
                   </div>
 
                   {filterMode === 'risk_premium' && (
-                    <div className="bg-background/30 p-3 rounded mb-3 border border-primary/10">
+                    <div className="bg-background/30 p-3 rounded mb-3 border border/10">
                       <p className="text-xs text-muted-foreground font-mono">
-                        💡 <strong className="text-primary">Smart Filtering:</strong> Find DeFi yields that pay a meaningful premium over risk-free US Treasury rates. 
+                        💡 <strong className="text-foreground">Smart Filtering:</strong> Find DeFi yields that pay a meaningful premium over risk-free US Treasury rates. 
                         Example: A 6.5% DeFi yield = <strong className="text-green-400">+2.3% premium</strong> when 10Y Treasuries pay 4.2%.
                       </p>
                     </div>
@@ -288,7 +287,7 @@ export default function ManageTriggers() {
                     {filterMode === 'risk_premium' ? (
                       <>
                         <div className="space-y-2">
-                          <Label htmlFor="minRiskPremium" className="text-xs font-mono">
+                          <Label htmlFor="minRiskPremium" className="text-sm font-medium">
                             Min Risk Premium (%)
                             <span className="text-muted-foreground ml-1">*</span>
                           </Label>
@@ -300,13 +299,13 @@ export default function ManageTriggers() {
                             onChange={(e) => setMinRiskPremium(e.target.value)}
                             required
                             data-testid="input-min-risk-premium"
-                            className="font-mono"
+                            className=""
                             placeholder="e.g., 2.0"
                           />
                           <p className="text-xs text-muted-foreground">Spread above risk-free rate</p>
                         </div>
                         <div className="space-y-2">
-                          <Label htmlFor="benchmarkRate" className="text-xs font-mono">
+                          <Label htmlFor="benchmarkRate" className="text-sm font-medium">
                             Benchmark Rate
                             <span className="text-muted-foreground ml-1">*</span>
                           </Label>
@@ -331,7 +330,7 @@ export default function ManageTriggers() {
                       </>
                     ) : (
                       <div className="space-y-2">
-                        <Label htmlFor="minApy" className="text-xs font-mono">
+                        <Label htmlFor="minApy" className="text-sm font-medium">
                           Min APY (%)
                           <span className="text-muted-foreground ml-1">*</span>
                         </Label>
@@ -343,55 +342,55 @@ export default function ManageTriggers() {
                           onChange={(e) => setMinApy(e.target.value)}
                           required
                           data-testid="input-min-apy"
-                          className="font-mono"
+                          className=""
                           placeholder="e.g., 10.0"
                         />
                         <p className="text-xs text-muted-foreground">Absolute APY threshold</p>
                       </div>
                     )}
                     <div className="space-y-2">
-                      <Label htmlFor="minTvl" className="text-xs font-mono">Min TVL ($)</Label>
+                      <Label htmlFor="minTvl" className="text-sm font-medium">Min TVL ($)</Label>
                       <Input
                         id="minTvl"
                         type="number"
                         value={minTvl}
                         onChange={(e) => setMinTvl(e.target.value)}
                         data-testid="input-min-tvl"
-                        className="font-mono"
+                        className=""
                         placeholder="e.g., 1000000"
                       />
                       <p className="text-xs text-muted-foreground">Minimum total value locked</p>
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="chain" className="text-xs font-mono">Chain (Optional)</Label>
+                      <Label htmlFor="chain" className="text-sm font-medium">Chain (Optional)</Label>
                       <Input
                         id="chain"
                         value={chain}
                         onChange={(e) => setChain(e.target.value)}
                         placeholder="e.g., Arbitrum, Optimism"
                         data-testid="input-chain"
-                        className="font-mono"
+                        className=""
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="token" className="text-xs font-mono">Token (Optional)</Label>
+                      <Label htmlFor="token" className="text-sm font-medium">Token (Optional)</Label>
                       <Input
                         id="token"
                         value={token}
                         onChange={(e) => setToken(e.target.value)}
                         placeholder="e.g., USDC, ETH"
                         data-testid="input-token"
-                        className="font-mono"
+                        className=""
                       />
                     </div>
                   </div>
 
                   {/* Advanced Safety Filters */}
-                  <div className="border-t border-primary/10 pt-4 mt-4">
-                    <h5 className="text-xs font-mono text-muted-foreground uppercase mb-3">⚡ Advanced Safety Filters</h5>
+                  <div className="border-t border/10 pt-4 mt-4">
+                    <h5 className="text-xs text-muted-foreground mb-3">⚡ Advanced Safety Filters</h5>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="space-y-2">
-                        <Label htmlFor="maxPegDeviation" className="text-xs font-mono">
+                        <Label htmlFor="maxPegDeviation" className="text-sm font-medium">
                           Max Peg Deviation (%)
                         </Label>
                         <Input
@@ -400,13 +399,13 @@ export default function ManageTriggers() {
                           step="0.1"
                           value={maxPegDeviation}
                           onChange={(e) => setMaxPegDeviation(e.target.value)}
-                          className="font-mono"
+                          className=""
                           placeholder="0.5"
                         />
                         <p className="text-xs text-muted-foreground">Stablecoin depeg threshold</p>
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="minProtocolAge" className="text-xs font-mono">
+                        <Label htmlFor="minProtocolAge" className="text-sm font-medium">
                           Min Protocol Age (days)
                         </Label>
                         <Input
@@ -414,7 +413,7 @@ export default function ManageTriggers() {
                           type="number"
                           value={minProtocolAge}
                           onChange={(e) => setMinProtocolAge(e.target.value)}
-                          className="font-mono"
+                          className=""
                           placeholder="7"
                         />
                         <p className="text-xs text-muted-foreground">Minimum pool age requirement</p>
@@ -427,7 +426,7 @@ export default function ManageTriggers() {
                           onChange={(e) => setArbMode(e.target.checked)}
                           className="w-4 h-4"
                         />
-                        <Label htmlFor="arbMode" className="text-xs font-mono cursor-pointer">
+                        <Label htmlFor="arbMode" className="text-xs cursor-pointer">
                           Arbitrage Mode (flag depegs as opportunities)
                         </Label>
                       </div>
@@ -439,7 +438,7 @@ export default function ManageTriggers() {
                           onChange={(e) => setRequireAudit(e.target.checked)}
                           className="w-4 h-4"
                         />
-                        <Label htmlFor="requireAudit" className="text-xs font-mono cursor-pointer">
+                        <Label htmlFor="requireAudit" className="text-xs cursor-pointer">
                           Require Audited Protocols Only
                         </Label>
                       </div>
@@ -451,7 +450,7 @@ export default function ManageTriggers() {
                           onChange={(e) => setAllowRisky(e.target.checked)}
                           className="w-4 h-4"
                         />
-                        <Label htmlFor="allowRisky" className="text-xs font-mono cursor-pointer">
+                        <Label htmlFor="allowRisky" className="text-xs cursor-pointer">
                           Allow Risky Opportunities (pools with 1-2 warnings)
                         </Label>
                       </div>
@@ -462,10 +461,10 @@ export default function ManageTriggers() {
 
               {ruleType === 'RISK_TVL' && (
                 <div className="border border-destructive/20 p-4 space-y-4 bg-destructive/5">
-                  <h4 className="text-sm font-mono text-destructive uppercase">TVL Risk Parameters</h4>
+                  <h4 className="text-sm text-destructive">TVL Risk Parameters</h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label htmlFor="protocolSlug" className="text-xs font-mono">Protocol Slug</Label>
+                      <Label htmlFor="protocolSlug" className="text-sm font-medium">Protocol Slug</Label>
                       <Input
                         id="protocolSlug"
                         value={protocolSlug}
@@ -473,11 +472,11 @@ export default function ManageTriggers() {
                         placeholder="e.g., aave-v3"
                         required
                         data-testid="input-protocol-slug"
-                        className="font-mono"
+                        className=""
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="maxTvlDrop" className="text-xs font-mono">Max TVL Drop (%)</Label>
+                      <Label htmlFor="maxTvlDrop" className="text-sm font-medium">Max TVL Drop (%)</Label>
                       <Input
                         id="maxTvlDrop"
                         type="number"
@@ -486,7 +485,7 @@ export default function ManageTriggers() {
                         onChange={(e) => setMaxTvlDrop(e.target.value)}
                         required
                         data-testid="input-max-tvl-drop"
-                        className="font-mono"
+                        className=""
                       />
                     </div>
                   </div>
@@ -495,10 +494,10 @@ export default function ManageTriggers() {
 
               {ruleType === 'LIQUIDATION' && (
                 <div className="border border-yellow-500/20 p-4 space-y-4 bg-yellow-500/5">
-                  <h4 className="text-sm font-mono text-yellow-500 uppercase">Liquidation Parameters</h4>
+                  <h4 className="text-sm text-yellow-500">Liquidation Parameters</h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label htmlFor="protocol" className="text-xs font-mono">Protocol</Label>
+                      <Label htmlFor="protocol" className="text-sm font-medium">Protocol</Label>
                       <Input
                         id="protocol"
                         value={protocol}
@@ -506,11 +505,11 @@ export default function ManageTriggers() {
                         placeholder="e.g., Compound"
                         required
                         data-testid="input-protocol"
-                        className="font-mono"
+                        className=""
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="healthFactorThreshold" className="text-xs font-mono">Health Factor Threshold</Label>
+                      <Label htmlFor="healthFactorThreshold" className="text-sm font-medium">Health Factor Threshold</Label>
                       <Input
                         id="healthFactorThreshold"
                         type="number"
@@ -519,7 +518,7 @@ export default function ManageTriggers() {
                         onChange={(e) => setHealthFactorThreshold(e.target.value)}
                         required
                         data-testid="input-health-factor"
-                        className="font-mono"
+                        className=""
                       />
                     </div>
                   </div>
@@ -528,10 +527,10 @@ export default function ManageTriggers() {
 
               {ruleType === 'PEG' && (
                 <div className="border border-blue-500/20 p-4 space-y-4 bg-blue-500/5">
-                  <h4 className="text-sm font-mono text-blue-500 uppercase">Peg Deviation Parameters</h4>
+                  <h4 className="text-sm text-blue-500">Peg Deviation Parameters</h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label htmlFor="tokenAddress" className="text-xs font-mono">Token Address</Label>
+                      <Label htmlFor="tokenAddress" className="text-sm font-medium">Token Address</Label>
                       <Input
                         id="tokenAddress"
                         value={tokenAddress}
@@ -539,11 +538,11 @@ export default function ManageTriggers() {
                         placeholder="0x..."
                         required
                         data-testid="input-token-address"
-                        className="font-mono"
+                        className=""
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="thresholdPrice" className="text-xs font-mono">Threshold Price ($)</Label>
+                      <Label htmlFor="thresholdPrice" className="text-sm font-medium">Threshold Price ($)</Label>
                       <Input
                         id="thresholdPrice"
                         type="number"
@@ -552,7 +551,7 @@ export default function ManageTriggers() {
                         onChange={(e) => setThresholdPrice(e.target.value)}
                         required
                         data-testid="input-threshold-price"
-                        className="font-mono"
+                        className=""
                       />
                     </div>
                   </div>
@@ -561,7 +560,7 @@ export default function ManageTriggers() {
 
               {ruleType === 'HACK' && (
                 <div className="border border-red-500/20 p-4 space-y-4 bg-red-500/5">
-                  <h4 className="text-sm font-mono text-red-500 uppercase">Hack Detection Parameters</h4>
+                  <h4 className="text-sm text-red-500">Hack Detection Parameters</h4>
                   <p className="text-sm text-muted-foreground font-mono">
                     This rule type monitors for security incidents automatically. No additional parameters required.
                   </p>
@@ -569,26 +568,26 @@ export default function ManageTriggers() {
               )}
 
               <div className="border border-border p-4 space-y-4">
-                <h4 className="text-sm font-mono text-foreground uppercase">Voting Options</h4>
+                <h4 className="text-sm text-foreground">Voting Options</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="voteA" className="text-xs font-mono">Option A</Label>
+                    <Label htmlFor="voteA" className="text-sm font-medium">Option A</Label>
                     <Input
                       id="voteA"
                       value={voteOptionA}
                       onChange={(e) => setVoteOptionA(e.target.value)}
                       data-testid="input-vote-option-a"
-                      className="font-mono"
+                      className=""
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="voteB" className="text-xs font-mono">Option B</Label>
+                    <Label htmlFor="voteB" className="text-sm font-medium">Option B</Label>
                     <Input
                       id="voteB"
                       value={voteOptionB}
                       onChange={(e) => setVoteOptionB(e.target.value)}
                       data-testid="input-vote-option-b"
-                      className="font-mono"
+                      className=""
                     />
                   </div>
                 </div>
@@ -618,9 +617,9 @@ export default function ManageTriggers() {
 
         {/* Active Rules List */}
         <div>
-          <h3 className="text-xl font-bold text-white mb-4 font-mono uppercase tracking-wider">Active Rules ({isLoading ? '...' : rules.length})</h3>
+          <h3 className="text-xl font-bold text-white mb-4 tracking-wider">Active Rules ({isLoading ? '...' : rules.length})</h3>
           {isLoading ? (
-            <div className="flex items-center justify-center py-12 text-primary font-mono">
+            <div className="flex items-center justify-center py-12 text-foreground font-mono">
               <Loader2 className="w-5 h-5 mr-3 animate-spin" />
               <span>Loading trigger rules...</span>
             </div>
@@ -628,7 +627,7 @@ export default function ManageTriggers() {
             <Card className="bg-card/50 border-dashed">
               <CardContent className="py-12 text-center text-muted-foreground">
                 <Settings className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                <p className="font-mono">No trigger rules configured yet</p>
+                <p className="">No trigger rules configured yet</p>
                 <p className="text-sm mt-1">Create your first rule above to start automating triggers</p>
               </CardContent>
             </Card>
@@ -639,8 +638,8 @@ export default function ManageTriggers() {
                   <CardHeader>
                     <div className="flex justify-between items-start">
                       <div>
-                        <CardTitle className="text-lg font-mono text-primary">{rule.name}</CardTitle>
-                        <CardDescription className="mt-1 font-mono text-xs">
+                        <CardTitle className="text-lg text-foreground">{rule.name}</CardTitle>
+                        <CardDescription className="mt-1 text-xs">
                           {rule.trigger_type.replace('_', ' ')}
                         </CardDescription>
                       </div>
@@ -656,7 +655,7 @@ export default function ManageTriggers() {
                     </div>
                   </CardHeader>
                   <CardContent className="space-y-3">
-                    <div className="bg-muted/30 p-3 font-mono text-xs space-y-1">
+                    <div className="bg-muted/30 p-3 text-xs space-y-1">
                       {Object.entries(rule.parameters).map(([key, value]) => (
                         <div key={key} className="flex justify-between">
                           <span className="text-muted-foreground">{key}:</span>
@@ -666,7 +665,7 @@ export default function ManageTriggers() {
                     </div>
                     <div className="flex gap-2">
                       {rule.vote_options.map((option, idx) => (
-                        <div key={idx} className="flex-1 border border-primary/30 px-2 py-1 text-center text-xs font-mono text-primary">
+                        <div key={idx} className="flex-1 border border/30 px-2 py-1 text-center text-xs text-foreground">
                           {option}
                         </div>
                       ))}
