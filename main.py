@@ -1,6 +1,6 @@
 from fastapi import FastAPI, HTTPException, BackgroundTasks, Request
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, model_validator
 from typing import List, Optional
 from datetime import datetime, timedelta
 from sqlalchemy import create_engine, Column, String, Integer, DateTime, Text, ForeignKey, Enum as SQLEnum
@@ -304,10 +304,18 @@ def health_check():
     return {"status": "online", "service": "DeFi Trigger Bot API"}
 
 class YieldRuleParameters(BaseModel):
-    min_apy: float
+    min_apy: Optional[float] = None
+    min_risk_premium: Optional[float] = None
+    benchmark_rate: Optional[str] = 'US10Y'
     chain: Optional[str] = None
     token: Optional[str] = None
     min_tvl: Optional[float] = 1000000
+    
+    @model_validator(mode='after')
+    def validate_filtering_mode(self) -> 'YieldRuleParameters':
+        if self.min_apy is None and self.min_risk_premium is None:
+            raise ValueError('Either min_apy or min_risk_premium must be specified')
+        return self
 
 class RiskTVLRuleParameters(BaseModel):
     protocol_slug: str
