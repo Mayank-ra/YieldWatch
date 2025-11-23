@@ -1,62 +1,61 @@
 import { ReactNode } from 'react';
-import {
-  CrossmintProvider,
-  CrossmintAuthProvider,
-  CrossmintWalletProvider,
-  useAuth as useCrossmintAuth,
-  useWallet as useCrossmintWallet,
-} from '@crossmint/client-sdk-react-ui';
+import { PrivyProvider, usePrivy, useWallets } from '@privy-io/react-auth';
 
-const CROSSMINT_API_KEY = import.meta.env.VITE_CROSSMINT_CLIENT_API_KEY || '';
+const PRIVY_APP_ID = import.meta.env.VITE_PRIVY_APP_ID || '';
 
-console.log('[Auth Context] Crossmint API Key loaded:', CROSSMINT_API_KEY ? 'YES' : 'NO', 
-  '(length:', CROSSMINT_API_KEY.length, ')');
+console.log('[Auth Context] Privy App ID loaded:', PRIVY_APP_ID ? 'YES' : 'NO', 
+  '(length:', PRIVY_APP_ID.length, ')');
 
 export function CrossmintAuthWrapper({ children }: { children: ReactNode }) {
-  if (!CROSSMINT_API_KEY) {
-    console.error('[Auth Context] VITE_CROSSMINT_CLIENT_API_KEY is not defined!');
+  if (!PRIVY_APP_ID) {
+    console.error('[Auth Context] VITE_PRIVY_APP_ID is not defined!');
     return <div style={{ padding: '20px', color: 'red' }}>
-      Error: Crossmint API key not configured. Please check environment variables.
+      Error: Privy App ID not configured. Please check environment variables.
     </div>;
   }
 
   return (
-    <CrossmintProvider apiKey={CROSSMINT_API_KEY}>
-      <CrossmintAuthProvider
-        loginMethods={['email', 'google', 'twitter', 'farcaster']}
-        authModalTitle="Sign in to DeFi Trigger Bot"
-        appearance={{
-          borderRadius: '8px',
-          colors: {
-            background: '#0a0a0a',
-            textPrimary: '#ffffff',
-            accent: '#00ff9d',
-            buttonBackground: '#00ff9d',
+    <PrivyProvider
+      appId={PRIVY_APP_ID}
+      config={{
+        loginMethods: ['email', 'wallet', 'google', 'twitter', 'farcaster'],
+        appearance: {
+          theme: 'dark',
+          accentColor: '#00ff9d',
+          logo: undefined,
+          showWalletLoginFirst: false,
+        },
+        embeddedWallets: {
+          ethereum: {
+            createOnLogin: 'users-without-wallets',
           },
-        }}
-      >
-        <CrossmintWalletProvider
-          createOnLogin={{
-            chain: 'arbitrum',
-            signer: { type: 'email' },
-          }}
-        >
-          {children}
-        </CrossmintWalletProvider>
-      </CrossmintAuthProvider>
-    </CrossmintProvider>
+        },
+      }}
+    >
+      {children}
+    </PrivyProvider>
   );
 }
 
 export function useAuth() {
-  const auth = useCrossmintAuth();
-  const { wallet } = useCrossmintWallet();
+  const { user, login, logout, ready, authenticated } = usePrivy();
+  const { wallets } = useWallets();
+  
+  const embeddedWallet = wallets.find(
+    (wallet) => wallet.walletClientType === 'privy'
+  );
+  
+  const externalWallet = wallets.find(
+    (wallet) => wallet.walletClientType !== 'privy'
+  );
+  
+  const primaryWallet = embeddedWallet || externalWallet;
   
   return {
-    user: auth.user,
-    login: auth.login,
-    logout: auth.logout,
-    status: auth.status,
-    walletAddress: wallet?.address || null,
+    user: user,
+    login: login,
+    logout: logout,
+    status: ready ? (authenticated ? 'logged-in' : 'logged-out') : 'initializing',
+    walletAddress: primaryWallet?.address || null,
   };
 }
