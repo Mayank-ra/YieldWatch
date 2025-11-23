@@ -167,19 +167,40 @@ export default function ManageTriggers() {
       parameters = {
         protocol_slug: protocolSlug,
         max_tvl_drop_percent: parseFloat(maxTvlDrop),
+        max_peg_deviation: parseFloat(maxPegDeviation) / 100,
+        arb_mode: arbMode,
+        min_protocol_age_days: parseInt(minProtocolAge),
+        require_audit: requireAudit,
+        allow_risky_opportunities: allowRisky,
       };
     } else if (ruleType === 'LIQUIDATION') {
       parameters = {
         protocol: protocol,
         health_factor_threshold: parseFloat(healthFactorThreshold),
+        max_peg_deviation: parseFloat(maxPegDeviation) / 100,
+        arb_mode: arbMode,
+        min_protocol_age_days: parseInt(minProtocolAge),
+        require_audit: requireAudit,
+        allow_risky_opportunities: allowRisky,
       };
     } else if (ruleType === 'PEG') {
       parameters = {
         token_address: tokenAddress,
         threshold_price: parseFloat(thresholdPrice),
+        max_peg_deviation: parseFloat(maxPegDeviation) / 100,
+        arb_mode: arbMode,
+        min_protocol_age_days: parseInt(minProtocolAge),
+        require_audit: requireAudit,
+        allow_risky_opportunities: allowRisky,
       };
     } else if (ruleType === 'HACK') {
-      parameters = {};
+      parameters = {
+        max_peg_deviation: parseFloat(maxPegDeviation) / 100,
+        arb_mode: arbMode,
+        min_protocol_age_days: parseInt(minProtocolAge),
+        require_audit: requireAudit,
+        allow_risky_opportunities: allowRisky,
+      };
     }
 
     createMutation.mutate({
