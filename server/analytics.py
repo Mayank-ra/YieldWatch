@@ -314,12 +314,15 @@ class PythAnalytics:
                     
                     if deviation > 0.01:  # >1% deviation
                         if arb_mode:
-                            risk_flags.append(f"ARB_OPPORTUNITY: {deviation*100:.2f}% peg deviation")
+                            # Arbitrage Mode ON: High peg deviation = OPPORTUNITY (don't add to risk score)
+                            risk_flags.append(f"⚡ ARB_OPPORTUNITY: {deviation*100:.2f}% peg deviation")
                         else:
-                            risk_flags.append(f"HIGH_RISK: {deviation*100:.2f}% depeg detected")
+                            # Arbitrage Mode OFF: High peg deviation = RISK (filter it out)
+                            risk_flags.append(f"⚠️ HIGH_RISK: {deviation*100:.2f}% depeg detected")
                             risk_score += 3
-                    elif deviation > max_peg_deviation:
-                        risk_flags.append(f"MODERATE_RISK: {deviation*100:.2f}% peg deviation")
+                    elif deviation > max_peg_deviation and not arb_mode:
+                        # Only flag moderate deviations as risk if NOT in arbitrage mode
+                        risk_flags.append(f"⚠️ MODERATE_RISK: {deviation*100:.2f}% peg deviation")
                         risk_score += 1
             
             # 2. DYNAMIC TVL RISK (Liquidity Quality)
