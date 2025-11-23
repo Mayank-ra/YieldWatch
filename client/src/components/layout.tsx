@@ -37,9 +37,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <div className="w-8 h-8 bg-foreground rounded-lg flex items-center justify-center">
               <Zap className="text-background w-5 h-5 fill-current" />
             </div>
-            <h1 className="text-xl font-semibold text-foreground">
-              Trigger Bot
-            </h1>
+            <h1 className="text-xl font-semibold text-foreground">Yield Watch</h1>
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
             DeFi Analytics & Governance
@@ -88,7 +86,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
           )}
         </div>
       </aside>
-
       {/* Main Content */}
       <main className="flex-1 overflow-y-auto h-screen bg-background">
         <div className="max-w-7xl mx-auto p-6 md:p-10">
