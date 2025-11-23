@@ -218,9 +218,12 @@ class PythAnalytics:
         
         for rule in yield_rules:
             params = rule['parameters']
-            min_rate = params.get('min_rate', 4.0)  # Minimum rate threshold (e.g., 4%)
+            # Support both min_rate (new) and min_apy (legacy from DeFiLlama)
+            min_rate = params.get('min_rate') or params.get('min_apy', 4.0)
             maturity_filter = params.get('maturity')  # Filter by maturity (e.g., 'US10Y')
             rate_change_threshold = params.get('rate_change_threshold')  # Not implemented yet
+            
+            print(f"[Analytics] Rule '{rule['name']}': min_rate={min_rate}%, maturity_filter={maturity_filter}")
             
             matches = 0
             for maturity, rate_info in rates_data.items():
