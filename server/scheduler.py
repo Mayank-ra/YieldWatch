@@ -232,13 +232,24 @@ class TriggerScheduler:
                         print(f"[Scheduler] Execution SUCCESS: {tx_hash}")
                         
                         if self.telegram and self.telegram.is_enabled():
-                            explorer_url = f"https://arbiscan.io/tx/{tx_hash}"
-                            await self.telegram.send_message(
-                                f"✅ Execution Confirmed!\n\n"
-                                f"Trigger: {trigger.title}\n"
-                                f"Action: {winning_action['description']}\n"
-                                f"TX: {explorer_url}"
-                            )
+                            # Check if this is a simulated or real transaction
+                            if tx_hash.startswith("0xsimulated_") or tx_hash.startswith("0xstub_"):
+                                # Simulation mode - no wallet configured
+                                await self.telegram.send_message(
+                                    f"✅ Action Approved (Simulation Mode)\n\n"
+                                    f"Trigger: {trigger.title}\n"
+                                    f"Action: {winning_action['description']}\n\n"
+                                    f"⚠️ Running in simulation mode. Configure PRIVATE_KEY environment variable to enable real blockchain transactions."
+                                )
+                            else:
+                                # Real transaction - show Arbiscan link
+                                explorer_url = f"https://arbiscan.io/tx/{tx_hash}"
+                                await self.telegram.send_message(
+                                    f"✅ Execution Confirmed!\n\n"
+                                    f"Trigger: {trigger.title}\n"
+                                    f"Action: {winning_action['description']}\n"
+                                    f"TX: {explorer_url}"
+                                )
                     else:
                         print(f"[Scheduler] Execution FAILED for trigger {trigger.id}")
                         trigger.status = TriggerStatusEnum.FAILED
