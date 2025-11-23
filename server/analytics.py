@@ -71,6 +71,29 @@ class PythAnalytics:
             print(f"[Analytics] Exception fetching {url}: {e}")
             return None
     
+    async def fetch_defillama_yields(self) -> List[Dict]:
+        """Fetch DeFi yield farming opportunities from DefiLlama API
+        
+        Returns on-chain DeFi yield data for protocols like Aave, Compound, Curve, etc.
+        """
+        try:
+            url = "https://yields.llama.fi/pools"
+            data = await self.fetch_json(url)
+            
+            if not data or 'data' not in data:
+                print("[Analytics] Failed to fetch DefiLlama yield data")
+                return []
+            
+            pools = data['data']
+            print(f"[Analytics] Successfully fetched {len(pools)} DeFi yield pools from DefiLlama")
+            return pools
+            
+        except Exception as e:
+            print(f"[Analytics] Error fetching DefiLlama yields: {e}")
+            import traceback
+            traceback.print_exc()
+            return []
+    
     async def fetch_pyth_rates(self) -> Dict:
         """Fetch real-time interest rate data from Pyth Network Hermes API
         
@@ -198,21 +221,20 @@ class PythAnalytics:
             db.close()
     
     async def execute_yield_rules(self) -> List[Dict]:
-        """Execute YIELD rules: Monitor interest rate benchmarks from Pyth Network"""
+        """Execute YIELD rules: Monitor yields from both Pyth (TradFi) and DefiLlama (DeFi)"""
         yield_rules = [r for r in self.active_rules if r['type'] == 'YIELD']
         if not yield_rules:
             return []
         
-        print(f"[Analytics] Executing {len(yield_rules)} YIELD rules for Pyth interest rates")
+        print(f"[Analytics] Executing {len(yield_rules)} YIELD rules")
         
-        # Fetch all US Treasury rates from Pyth
-        rates_data = await self.fetch_pyth_rates()
+        # Fetch data from both sources in parallel
+        rates_data, defi_pools = await asyncio.gather(
+            self.fetch_pyth_rates(),
+            self.fetch_defillama_yields()
+        )
         
-        if not rates_data:
-            print("[Analytics] Failed to fetch Pyth interest rate data")
-            return []
-        
-        print(f"[Analytics] Fetched {len(rates_data)} interest rate benchmarks from Pyth")
+        print(f"[Analytics] Fetched {len(rates_data)} Pyth Treasury rates + {len(defi_pools)} DefiLlama DeFi pools")
         
         created_triggers = []
         
@@ -223,41 +245,39 @@ class PythAnalytics:
             maturity_filter = params.get('maturity')  # Filter by maturity (e.g., 'US10Y')
             rate_change_threshold = params.get('rate_change_threshold')  # Not implemented yet
             
-            print(f"[Analytics] Rule '{rule['name']}': min_rate={min_rate}%, maturity_filter={maturity_filter}")
+            print(f"[Analytics] Rule '{rule['name']}': min_apy={min_rate}%, min_tvl={params.get('min_tvl', 0)}, chain={params.get('chain')}, token={params.get('token')}")
             
             matches = 0
-            for maturity, rate_info in rates_data.items():
+            
+            # Process DeFi yields from DefiLlama
+            min_tvl = params.get('min_tvl', 0)
+            chain_filter = params.get('chain')
+            token_filter = params.get('token')
+            
+            for pool in defi_pools:
                 if matches >= 5:
                     break
                 
-                rate = rate_info['rate']
-                confidence = rate_info.get('confidence', 0)
+                apy = pool.get('apy', 0)
+                tvl = pool.get('tvlUsd', 0)
+                chain = pool.get('chain', '')
+                symbol = pool.get('symbol', '')
+                project = pool.get('project', '')
                 
-                # Apply maturity filter if specified
-                if maturity_filter and maturity_filter.upper() != maturity.upper():
+                # Apply filters
+                if apy < min_rate:
+                    continue
+                if tvl < min_tvl:
+                    continue
+                if chain_filter and chain.lower() != chain_filter.lower():
+                    continue
+                if token_filter and token_filter.lower() not in symbol.lower():
                     continue
                 
-                # Check if rate exceeds minimum threshold
-                if rate < min_rate:
-                    continue
+                pool_id = f"defillama-{pool.get('pool', '')}-rule-{rule['id']}"
                 
-                # Create pool_id for deduplication
-                pool_id = f"pyth-rate-{maturity}-rule-{rule['id']}"
-                
-                # Format maturity for display
-                maturity_display = {
-                    'US1M': '1-Month',
-                    'US3M': '3-Month',
-                    'US6M': '6-Month',
-                    'US1Y': '1-Year',
-                    'US2Y': '2-Year',
-                    'US5Y': '5-Year',
-                    'US10Y': '10-Year',
-                    'US30Y': '30-Year'
-                }.get(maturity, maturity)
-                
-                title = f"{rule['name']}: US {maturity_display} Treasury at {rate:.2f}%"
-                description = f"US Treasury {maturity_display} yield benchmark: {rate:.2f}% (Pyth Network). Confidence: ±{confidence:.3f}%. Threshold: {min_rate}%"
+                title = f"{rule['name']}: {symbol} on {project}"
+                description = f"{symbol} pool on {project} ({chain}): {apy:.2f}% APY, ${tvl:,.0f} TVL. Source: DefiLlama"
                 
                 trigger_info = self.build_trigger(
                     rule=rule,
@@ -265,14 +285,62 @@ class PythAnalytics:
                     title=title,
                     description=description,
                     pool_id=pool_id,
-                    metadata={'rate': rate, 'maturity': maturity, 'confidence': confidence, 'source': 'Pyth Network'}
+                    metadata={'apy': apy, 'tvl': tvl, 'chain': chain, 'project': project, 'source': 'DefiLlama'}
                 )
                 
                 if trigger_info:
                     created_triggers.append(trigger_info)
                     matches += 1
             
-            print(f"[Analytics] Rule '{rule['name']}' created {matches} triggers")
+            # Process Pyth Treasury rates (only if no specific DeFi filters)
+            if not chain_filter and not token_filter:
+                for maturity, rate_info in rates_data.items():
+                    if matches >= 5:
+                        break
+                    
+                    rate = rate_info['rate']
+                    confidence = rate_info.get('confidence', 0)
+                    
+                    # Apply maturity filter if specified
+                    if maturity_filter and maturity_filter.upper() != maturity.upper():
+                        continue
+                    
+                    # Check if rate exceeds minimum threshold
+                    if rate < min_rate:
+                        continue
+                    
+                    # Create pool_id for deduplication
+                    pool_id = f"pyth-rate-{maturity}-rule-{rule['id']}"
+                    
+                    # Format maturity for display
+                    maturity_display = {
+                        'US1M': '1-Month',
+                        'US3M': '3-Month',
+                        'US6M': '6-Month',
+                        'US1Y': '1-Year',
+                        'US2Y': '2-Year',
+                        'US5Y': '5-Year',
+                        'US10Y': '10-Year',
+                        'US30Y': '30-Year'
+                    }.get(maturity, maturity)
+                    
+                    title = f"{rule['name']}: US {maturity_display} Treasury at {rate:.2f}%"
+                    description = f"US Treasury {maturity_display} yield benchmark: {rate:.2f}% (Pyth Network). Confidence: ±{confidence:.3f}%. Threshold: {min_rate}%"
+                    
+                    trigger_info = self.build_trigger(
+                        rule=rule,
+                        trigger_type='OPPORTUNITY',
+                        title=title,
+                        description=description,
+                        pool_id=pool_id,
+                        metadata={'rate': rate, 'maturity': maturity, 'confidence': confidence, 'source': 'Pyth Network'}
+                    )
+                    
+                    if trigger_info:
+                        created_triggers.append(trigger_info)
+                        matches += 1
+            
+            print(f"[Analytics] Rule '{rule['name']}' created {matches} triggers (DeFi + TradFi)")
         
         return created_triggers
     
