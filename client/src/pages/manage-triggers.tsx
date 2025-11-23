@@ -78,6 +78,13 @@ export default function ManageTriggers() {
   const [token, setToken] = useState('');
   const [minTvl, setMinTvl] = useState('1000000');
   
+  // Advanced safety filters
+  const [maxPegDeviation, setMaxPegDeviation] = useState('0.5');
+  const [arbMode, setArbMode] = useState(false);
+  const [minProtocolAge, setMinProtocolAge] = useState('7');
+  const [requireAudit, setRequireAudit] = useState(false);
+  const [allowRisky, setAllowRisky] = useState(false);
+  
   const [protocolSlug, setProtocolSlug] = useState('');
   const [maxTvlDrop, setMaxTvlDrop] = useState('20');
   
@@ -137,6 +144,11 @@ export default function ManageTriggers() {
           min_tvl: parseFloat(minTvl),
           chain: chain || null,
           token: token || null,
+          max_peg_deviation: parseFloat(maxPegDeviation) / 100,
+          arb_mode: arbMode,
+          min_protocol_age_days: parseInt(minProtocolAge),
+          require_audit: requireAudit,
+          allow_risky_opportunities: allowRisky,
         };
       } else {
         parameters = {
@@ -144,6 +156,11 @@ export default function ManageTriggers() {
           min_tvl: parseFloat(minTvl),
           chain: chain || null,
           token: token || null,
+          max_peg_deviation: parseFloat(maxPegDeviation) / 100,
+          arb_mode: arbMode,
+          min_protocol_age_days: parseInt(minProtocolAge),
+          require_audit: requireAudit,
+          allow_risky_opportunities: allowRisky,
         };
       }
     } else if (ruleType === 'RISK_TVL') {
@@ -366,6 +383,78 @@ export default function ManageTriggers() {
                         data-testid="input-token"
                         className="font-mono"
                       />
+                    </div>
+                  </div>
+
+                  {/* Advanced Safety Filters */}
+                  <div className="border-t border-primary/10 pt-4 mt-4">
+                    <h5 className="text-xs font-mono text-muted-foreground uppercase mb-3">⚡ Advanced Safety Filters</h5>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="maxPegDeviation" className="text-xs font-mono">
+                          Max Peg Deviation (%)
+                        </Label>
+                        <Input
+                          id="maxPegDeviation"
+                          type="number"
+                          step="0.1"
+                          value={maxPegDeviation}
+                          onChange={(e) => setMaxPegDeviation(e.target.value)}
+                          className="font-mono"
+                          placeholder="0.5"
+                        />
+                        <p className="text-xs text-muted-foreground">Stablecoin depeg threshold</p>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="minProtocolAge" className="text-xs font-mono">
+                          Min Protocol Age (days)
+                        </Label>
+                        <Input
+                          id="minProtocolAge"
+                          type="number"
+                          value={minProtocolAge}
+                          onChange={(e) => setMinProtocolAge(e.target.value)}
+                          className="font-mono"
+                          placeholder="7"
+                        />
+                        <p className="text-xs text-muted-foreground">Minimum pool age requirement</p>
+                      </div>
+                      <div className="space-y-2 flex items-center gap-2">
+                        <input
+                          id="arbMode"
+                          type="checkbox"
+                          checked={arbMode}
+                          onChange={(e) => setArbMode(e.target.checked)}
+                          className="w-4 h-4"
+                        />
+                        <Label htmlFor="arbMode" className="text-xs font-mono cursor-pointer">
+                          Arbitrage Mode (flag depegs as opportunities)
+                        </Label>
+                      </div>
+                      <div className="space-y-2 flex items-center gap-2">
+                        <input
+                          id="requireAudit"
+                          type="checkbox"
+                          checked={requireAudit}
+                          onChange={(e) => setRequireAudit(e.target.checked)}
+                          className="w-4 h-4"
+                        />
+                        <Label htmlFor="requireAudit" className="text-xs font-mono cursor-pointer">
+                          Require Audited Protocols Only
+                        </Label>
+                      </div>
+                      <div className="space-y-2 flex items-center gap-2 md:col-span-2">
+                        <input
+                          id="allowRisky"
+                          type="checkbox"
+                          checked={allowRisky}
+                          onChange={(e) => setAllowRisky(e.target.checked)}
+                          className="w-4 h-4"
+                        />
+                        <Label htmlFor="allowRisky" className="text-xs font-mono cursor-pointer">
+                          Allow Risky Opportunities (pools with 1-2 warnings)
+                        </Label>
+                      </div>
                     </div>
                   </div>
                 </div>
