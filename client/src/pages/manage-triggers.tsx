@@ -406,7 +406,7 @@ export default function ManageTriggers() {
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="minProtocolAge" className="text-sm font-medium">
-                          Min Protocol Age (days)
+                          Min Pool Age (days)
                         </Label>
                         <Input
                           id="minProtocolAge"
@@ -416,7 +416,7 @@ export default function ManageTriggers() {
                           className=""
                           placeholder="7"
                         />
-                        <p className="text-xs text-muted-foreground">Minimum pool age requirement</p>
+                        <p className="text-xs text-muted-foreground">Filter pools younger than this (7-30 days optimal for DeFi)</p>
                       </div>
                       <div className="space-y-2 flex items-center gap-2">
                         <input
@@ -427,7 +427,7 @@ export default function ManageTriggers() {
                           className="w-4 h-4"
                         />
                         <Label htmlFor="arbMode" className="text-xs cursor-pointer">
-                          Arbitrage Mode (flag depegs as opportunities)
+                          ⚡ Arbitrage Mode (flag peg deviations as opportunities, not risks)
                         </Label>
                       </div>
                       <div className="space-y-2 flex items-center gap-2">
@@ -506,14 +506,14 @@ export default function ManageTriggers() {
                         <p className="text-xs text-muted-foreground">Stablecoin depeg threshold</p>
                       </div>
                       <div className="space-y-2">
-                        <Label className="text-sm font-medium">Min Protocol Age (days)</Label>
+                        <Label className="text-sm font-medium">Min Pool Age (days)</Label>
                         <Input
                           type="number"
                           value={minProtocolAge}
                           onChange={(e) => setMinProtocolAge(e.target.value)}
                           placeholder="7"
                         />
-                        <p className="text-xs text-muted-foreground">Minimum pool age</p>
+                        <p className="text-xs text-muted-foreground">Filter pools younger than this (7-30 days optimal for DeFi)</p>
                       </div>
                       <div className="flex items-center gap-2">
                         <input
@@ -594,14 +594,14 @@ export default function ManageTriggers() {
                         <p className="text-xs text-muted-foreground">Stablecoin depeg threshold</p>
                       </div>
                       <div className="space-y-2">
-                        <Label className="text-sm font-medium">Min Protocol Age (days)</Label>
+                        <Label className="text-sm font-medium">Min Pool Age (days)</Label>
                         <Input
                           type="number"
                           value={minProtocolAge}
                           onChange={(e) => setMinProtocolAge(e.target.value)}
                           placeholder="7"
                         />
-                        <p className="text-xs text-muted-foreground">Minimum pool age</p>
+                        <p className="text-xs text-muted-foreground">Filter pools younger than this (7-30 days optimal for DeFi)</p>
                       </div>
                       <div className="flex items-center gap-2">
                         <input
@@ -682,14 +682,14 @@ export default function ManageTriggers() {
                         <p className="text-xs text-muted-foreground">Stablecoin depeg threshold</p>
                       </div>
                       <div className="space-y-2">
-                        <Label className="text-sm font-medium">Min Protocol Age (days)</Label>
+                        <Label className="text-sm font-medium">Min Pool Age (days)</Label>
                         <Input
                           type="number"
                           value={minProtocolAge}
                           onChange={(e) => setMinProtocolAge(e.target.value)}
                           placeholder="7"
                         />
-                        <p className="text-xs text-muted-foreground">Minimum pool age</p>
+                        <p className="text-xs text-muted-foreground">Filter pools younger than this (7-30 days optimal for DeFi)</p>
                       </div>
                       <div className="flex items-center gap-2">
                         <input
@@ -746,14 +746,14 @@ export default function ManageTriggers() {
                         <p className="text-xs text-muted-foreground">Stablecoin depeg threshold</p>
                       </div>
                       <div className="space-y-2">
-                        <Label className="text-sm font-medium">Min Protocol Age (days)</Label>
+                        <Label className="text-sm font-medium">Min Pool Age (days)</Label>
                         <Input
                           type="number"
                           value={minProtocolAge}
                           onChange={(e) => setMinProtocolAge(e.target.value)}
                           placeholder="7"
                         />
-                        <p className="text-xs text-muted-foreground">Minimum pool age</p>
+                        <p className="text-xs text-muted-foreground">Filter pools younger than this (7-30 days optimal for DeFi)</p>
                       </div>
                       <div className="flex items-center gap-2">
                         <input
